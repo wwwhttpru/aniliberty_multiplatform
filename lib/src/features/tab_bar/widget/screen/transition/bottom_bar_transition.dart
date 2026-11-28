@@ -1,5 +1,5 @@
 import 'package:aniliberty_multiplatform/src/features/tab_bar/widget/screen/tab_bar_animations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class BottomBarTransition extends StatefulWidget {
   final Animation<double> animation;

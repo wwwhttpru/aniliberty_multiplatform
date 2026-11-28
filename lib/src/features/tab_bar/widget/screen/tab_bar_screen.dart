@@ -3,7 +3,7 @@ import 'package:aniliberty_multiplatform/src/features/tab_bar/widget/screen/comp
 import 'package:aniliberty_multiplatform/src/features/tab_bar/widget/screen/component/disappearing_navigation_rail.dart';
 import 'package:aniliberty_multiplatform/src/features/tab_bar/widget/screen/component/disappearing_search_button.dart';
 import 'package:aniliberty_multiplatform/src/features/tab_bar/widget/screen/tab_bar_animations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class TabBarScreen extends StatefulWidget {
   final Widget child;

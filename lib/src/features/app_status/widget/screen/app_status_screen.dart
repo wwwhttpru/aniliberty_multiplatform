@@ -5,7 +5,7 @@ import 'package:aniliberty_multiplatform/src/features/app_status/widget/consumer
 import 'package:aniliberty_multiplatform/src/features/app_status/widget/scope/app_status_scope.dart';
 import 'package:aniliberty_multiplatform/src/features/app_status/widget/screen/component/component.dart';
 import 'package:aniliberty_multiplatform/src/features/app_status/widget/widget_model/app_status_wm.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Screen for displaying app status information.
 class AppStatusScreen extends StatefulWidget {

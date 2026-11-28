@@ -2,7 +2,7 @@ import 'package:aniliberty_multiplatform/src/core/config/config.dart';
 import 'package:aniliberty_multiplatform/src/core/widget/component/placeholder_image.dart';
 import 'package:aniliberty_multiplatform/src/features/app/app.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 class StorageNetworkImage extends StatefulWidget {
   /// Ссылка на картинку

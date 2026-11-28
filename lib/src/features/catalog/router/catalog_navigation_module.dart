@@ -1,8 +1,11 @@
+import 'package:aniliberty_multiplatform/src/common/widget/page/modal_bottom_sheet_page.dart';
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/features/catalog/router/catalog_route.dart';
 import 'package:aniliberty_multiplatform/src/features/catalog/widget/widget.dart';
+import 'package:flutter/widgets.dart';
 import 'package:yx_navigation/yx_navigation.dart';
-import 'package:yx_navigation_flutter/yx_navigation_flutter.dart';
+import 'package:yx_navigation_flutter/yx_navigation_flutter.dart'
+    show PagesFactory, RouteBuilder, RouteBuilderDeclaration, RouteDeclaration;
 
 /// {@template catalog_navigation_module}
 /// Navigation module for catalog feature.
@@ -35,14 +38,27 @@ class CatalogNavigationModule implements NavigationModule {
     RouteBuilderDeclaration(
       route: _route.catalogFilter,
       routeBuilder: RouteBuilder.widget(
-        pageFactory: const PagesFactory.modalBottomSheet(
-          isScrollControlled: true,
-          showDragHandle: true,
+        pageFactory: const PagesFactory<void>.custom(
+          builder: _filterPage,
         ),
         builder: (context, routeNode) => const CatalogFilterSheet(),
       ),
     ),
   ];
+
+  static Page<void> _filterPage(
+    BuildContext context,
+    RouteNode routeNode,
+    LocalKey key,
+    Widget child,
+  ) => ModalBottomSheetPage<void>(
+    key: key,
+    name: routeNode.route.id,
+    arguments: routeNode.arguments,
+    isScrollControlled: true,
+    showDragHandle: true,
+    child: child,
+  );
 
   @override
   Iterable<RouteNodeGuard> get guards => [

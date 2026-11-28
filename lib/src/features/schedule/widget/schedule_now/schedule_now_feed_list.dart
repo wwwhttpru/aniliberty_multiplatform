@@ -6,7 +6,7 @@ import 'package:aniliberty_multiplatform/src/features/schedule/widget/common/com
 import 'package:aniliberty_multiplatform/src/features/schedule/widget/consumer/consumer.dart';
 import 'package:aniliberty_multiplatform/src/features/schedule/widget/scope/scope.dart';
 import 'package:aniliberty_multiplatform/src/features/schedule/widget/widget_model/widget_model.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 class ScheduleNowFeedList extends StatefulWidget {
   const ScheduleNowFeedList({super.key});

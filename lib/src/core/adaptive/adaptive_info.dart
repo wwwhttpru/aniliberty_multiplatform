@@ -1,7 +1,7 @@
 import 'package:aniliberty_multiplatform/src/core/adaptive/platform_type.dart';
 import 'package:aniliberty_multiplatform/src/core/adaptive/window_size.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// Информация об адаптивности приложения
 /// Содержит данные о размере экрана и типе платформы

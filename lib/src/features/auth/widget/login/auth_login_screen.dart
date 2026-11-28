@@ -4,7 +4,7 @@ import 'package:aniliberty_multiplatform/src/features/auth/widget/common/auth_sc
 import 'package:aniliberty_multiplatform/src/features/auth/widget/consumer/login_state_consumer.dart';
 import 'package:aniliberty_multiplatform/src/features/auth/widget/login/component/component.dart';
 import 'package:aniliberty_multiplatform/src/features/auth/widget/scope/auth_login_scope.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Login screen for authentication
 class AuthLoginScreen extends StatelessWidget {

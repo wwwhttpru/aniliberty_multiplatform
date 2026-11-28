@@ -2,7 +2,7 @@ import 'package:aniliberty_multiplatform/src/features/release/di/di.dart';
 import 'package:aniliberty_multiplatform/src/features/release/domain/domain.dart';
 import 'package:aniliberty_multiplatform/src/features/release/widget/consumer/consumer.dart';
 import 'package:aniliberty_multiplatform/src/features/release/widget/widget_model/widget_model.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:yx_scope_flutter/yx_scope_flutter.dart';
 
 class ReleaseScope extends StatelessWidget {

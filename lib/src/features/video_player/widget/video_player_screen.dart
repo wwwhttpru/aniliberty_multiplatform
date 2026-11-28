@@ -3,7 +3,7 @@ import 'package:aniliberty_multiplatform/src/features/video_player/widget/compon
 import 'package:aniliberty_multiplatform/src/features/video_player/widget/consumer/consumer.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/widget/episodes/episodes.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/widget/shortcuts/video_player_shortcuts.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
 class VideoPlayerScreen extends StatelessWidget {

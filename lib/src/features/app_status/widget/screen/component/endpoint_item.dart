@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Item displaying a single API endpoint.
 class EndpointItem extends StatelessWidget {

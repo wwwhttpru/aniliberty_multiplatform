@@ -1,5 +1,5 @@
 import 'package:aniliberty_multiplatform/src/features/settings/settings.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class RailThemeButton extends StatelessWidget {
   const RailThemeButton({super.key});

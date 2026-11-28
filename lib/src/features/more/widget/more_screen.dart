@@ -2,7 +2,7 @@ import 'package:aniliberty_multiplatform/src/features/more/widget/component/abou
 import 'package:aniliberty_multiplatform/src/features/more/widget/component/account_section.dart';
 import 'package:aniliberty_multiplatform/src/features/more/widget/component/profile_section.dart';
 import 'package:aniliberty_multiplatform/src/features/more/widget/component/settings_section.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class MoreScreen extends StatelessWidget {
   const MoreScreen({super.key});

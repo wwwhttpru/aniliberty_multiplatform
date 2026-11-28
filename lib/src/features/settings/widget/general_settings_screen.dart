@@ -4,7 +4,7 @@ import 'package:aniliberty_multiplatform/src/features/settings/widget/common/lis
 import 'package:aniliberty_multiplatform/src/features/settings/widget/consumer/setting_language_state_consumer.dart';
 import 'package:aniliberty_multiplatform/src/features/settings/widget/consumer/setting_theme_state_consumer.dart';
 import 'package:aniliberty_multiplatform/src/features/settings/widget/scope/settings_scope.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class GeneralSettingsScreen extends StatelessWidget {
   const GeneralSettingsScreen({super.key});

@@ -28,10 +28,10 @@ jobs:
           flutter-version-file: pubspec.yaml
 
       - name: Pub get
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
 
       - name: Codegen
-        run: dart run build_runner build --delete-conflicting-outputs
+        run: dart run build_runner build
 
       - name: Format check
         run: dart format --output=none --set-exit-if-changed .

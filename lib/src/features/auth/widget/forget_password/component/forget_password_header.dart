@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Header section of the forget password form
 class ForgetPasswordHeader extends StatelessWidget {

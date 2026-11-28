@@ -3,7 +3,7 @@ import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/features/genres/di/di.dart';
 import 'package:aniliberty_multiplatform/src/features/genres/domain/domain.dart';
 import 'package:aniliberty_multiplatform/src/features/genres/widget/widget_model/genre_releases_wm.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:yx_scope_flutter/yx_scope_flutter.dart';
 
 class GenreReleasesScope extends StatefulWidget {

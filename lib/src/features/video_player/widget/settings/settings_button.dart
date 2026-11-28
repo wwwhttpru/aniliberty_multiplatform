@@ -1,5 +1,5 @@
 import 'package:aniliberty_multiplatform/src/features/video_player/widget/scope/scope.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SettingsButton extends StatelessWidget {
   const SettingsButton({super.key});

@@ -1,6 +1,6 @@
 import 'package:aniliberty_multiplatform/src/features/video_player/widget/consumer/consumer.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/widget/utils/utils.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:video_player/video_player.dart';
 
 /// A video player widget that adapts to available space while maintaining aspect ratio.

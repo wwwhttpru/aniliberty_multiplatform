@@ -3,8 +3,8 @@ import 'package:aniliberty_multiplatform/src/features/app/app.dart';
 import 'package:aniliberty_multiplatform/src/features/search/di/di.dart';
 import 'package:aniliberty_multiplatform/src/features/search/domain/domain.dart';
 import 'package:aniliberty_multiplatform/src/features/search/widget/widget_model/search_wm.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:yx_scope_flutter/yx_scope_flutter.dart';
 
 class SearchScope extends StatelessWidget {

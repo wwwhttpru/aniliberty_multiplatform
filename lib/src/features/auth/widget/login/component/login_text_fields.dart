@@ -1,7 +1,7 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/features/auth/widget/scope/auth_login_scope.dart';
 import 'package:aniliberty_multiplatform/src/features/auth/widget/widget_model/login_wm.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Text fields for login and password
 class LoginTextFields extends StatefulWidget {

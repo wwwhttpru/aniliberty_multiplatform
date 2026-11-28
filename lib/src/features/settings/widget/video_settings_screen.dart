@@ -3,7 +3,7 @@ import 'package:aniliberty_multiplatform/src/features/settings/widget/common/lis
 import 'package:aniliberty_multiplatform/src/features/settings/widget/consumer/setting_video_quality_state_consumer.dart';
 import 'package:aniliberty_multiplatform/src/features/settings/widget/scope/settings_scope.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/video_player.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class VideoSettingsScreen extends StatelessWidget {
   const VideoSettingsScreen({super.key});

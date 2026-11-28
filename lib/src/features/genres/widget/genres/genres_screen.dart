@@ -6,8 +6,7 @@ import 'package:aniliberty_multiplatform/src/features/genres/widget/common/genre
 import 'package:aniliberty_multiplatform/src/features/genres/widget/consumer/consumer.dart';
 import 'package:aniliberty_multiplatform/src/features/genres/widget/scope/scope.dart';
 import 'package:aniliberty_multiplatform/src/features/genres/widget/widget_model/genres_wm.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
+import 'package:material_ui/material_ui.dart';
 
 class GenresScreen extends StatefulWidget {
   const GenresScreen({super.key});

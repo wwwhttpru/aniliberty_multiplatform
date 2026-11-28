@@ -35,7 +35,7 @@ class AuthNavigationModule implements NavigationModule {
     RouteBuilderDeclaration(
       route: _route.login,
       routeBuilder: RouteBuilder.widget(
-        pageFactory: const PagesFactory<void>.material(
+        pageFactory: const AppMaterialPageFactory<void>(
           fullscreenDialog: true,
         ),
         builder: (context, routeNode) => AuthLoginScope(
@@ -47,7 +47,7 @@ class AuthNavigationModule implements NavigationModule {
     RouteBuilderDeclaration(
       route: _route.forgetPassword,
       routeBuilder: RouteBuilder.widget(
-        pageFactory: const PagesFactory<void>.material(
+        pageFactory: const AppMaterialPageFactory<void>(
           fullscreenDialog: true,
         ),
         builder: (context, routeNode) => AuthForgetPasswordScope(
@@ -59,7 +59,7 @@ class AuthNavigationModule implements NavigationModule {
     RouteBuilderDeclaration(
       route: _route.resetPassword,
       routeBuilder: RouteBuilder.widget(
-        pageFactory: const PagesFactory<void>.material(
+        pageFactory: const AppMaterialPageFactory<void>(
           fullscreenDialog: true,
         ),
         builder: (context, routeNode) => AuthResetPasswordScope(

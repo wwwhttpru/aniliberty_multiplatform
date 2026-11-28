@@ -2,7 +2,7 @@ import 'package:aniliberty_multiplatform/src/features/franchises/di/di.dart';
 import 'package:aniliberty_multiplatform/src/features/franchises/domain/domain.dart';
 import 'package:aniliberty_multiplatform/src/features/franchises/widget/consumer/consumer.dart';
 import 'package:aniliberty_multiplatform/src/features/franchises/widget/widget_model/widget_model.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:yx_scope_flutter/yx_scope_flutter.dart';
 
 class FranchiseScope extends StatelessWidget {

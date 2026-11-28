@@ -1,6 +1,6 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/features/features.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 class App extends StatelessWidget {
   final AppContainerHolder appContainerHolder;

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Header section of the reset password form
 class ResetPasswordHeader extends StatelessWidget {

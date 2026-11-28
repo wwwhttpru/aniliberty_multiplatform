@@ -1,6 +1,6 @@
 import 'package:aniliberty_multiplatform/src/features/catalog/widget/scope/catalog_scope.dart';
 import 'package:aniliberty_multiplatform/src/features/catalog/widget/widget_model/catalog_release_wm.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CatalogSearchField extends StatefulWidget {
   const CatalogSearchField({super.key});

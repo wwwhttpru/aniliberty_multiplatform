@@ -3,7 +3,7 @@ import 'package:aniliberty_multiplatform/src/features/video_player/di/di.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/domain/domain.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/widget/consumer/consumer.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/widget/widget_model/widget_model.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// Widget that provides video player episode scope to its descendants.
 ///

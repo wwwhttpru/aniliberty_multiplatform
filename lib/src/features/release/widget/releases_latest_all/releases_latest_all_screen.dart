@@ -5,8 +5,7 @@ import 'package:aniliberty_multiplatform/src/features/release/widget/common/comm
 import 'package:aniliberty_multiplatform/src/features/release/widget/consumer/consumer.dart';
 import 'package:aniliberty_multiplatform/src/features/release/widget/scope/scope.dart';
 import 'package:aniliberty_multiplatform/src/features/release/widget/widget_model/widget_model.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ReleasesLatestAllScreen extends StatefulWidget {
   const ReleasesLatestAllScreen({super.key});

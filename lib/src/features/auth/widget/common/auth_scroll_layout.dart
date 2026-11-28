@@ -1,5 +1,5 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// {@template auth_scroll_layout}
 /// Layout for authentication screens with scrollable content

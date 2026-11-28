@@ -1,9 +1,11 @@
 // ignore_for_file: comment_references
 
+import 'package:aniliberty_multiplatform/src/common/widget/page/modal_bottom_sheet_page.dart';
 import 'package:aniliberty_multiplatform/src/core/adaptive/adaptive.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:yx_navigation/yx_navigation.dart';
-import 'package:yx_navigation_flutter/yx_navigation_flutter.dart';
+import 'package:yx_navigation_flutter/yx_navigation_flutter.dart'
+    show PageFactory;
 
 class PlatformPageSheetFactory<T> implements PageFactory<T> {
   /// Stores a list of captured [InheritedTheme]s that are wrapped around the
@@ -294,7 +296,11 @@ class PlatformPageSheetFactory<T> implements PageFactory<T> {
     final platformType = context.platformType;
 
     if (platformType.isMobile) {
-      return PagesFactory<T>.modalBottomSheet(
+      return ModalBottomSheetPage<T>(
+        key: key,
+        name: routeNode.route.id,
+        arguments: routeNode.arguments,
+        child: child,
         isScrollControlled: isScrollControlled,
         capturedThemes: capturedThemes,
         barrierLabel: barrierLabel,
@@ -316,7 +322,7 @@ class PlatformPageSheetFactory<T> implements PageFactory<T> {
         restorationId: restorationId,
         canPop: canPop,
         onPopInvoked: onPopInvoked ?? (_, __) {},
-      ).call(context, routeNode, key, child);
+      );
     }
 
     return YxDialogPageFactory<T>(

@@ -1,6 +1,7 @@
 # Miscellaneous
 *.class
 *.lock
+!/pubspec.lock
 *.log
 *.pyc
 *.swp
@@ -139,7 +140,6 @@ generated_*
 lib/src/core/assets/generated/
 lib/src/core/localization/generated/
 
-pubspec.lock
 .metadata
 
 # Claude Code — keep shared settings, ignore personal/local overrides

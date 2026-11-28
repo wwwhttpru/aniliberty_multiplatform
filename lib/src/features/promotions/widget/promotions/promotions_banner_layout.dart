@@ -7,7 +7,7 @@ import 'package:aniliberty_multiplatform/src/features/promotions/widget/consumer
 import 'package:aniliberty_multiplatform/src/features/promotions/widget/promotions/promotion_banner_item.dart';
 import 'package:aniliberty_multiplatform/src/features/promotions/widget/scope/promotions_scope.dart';
 import 'package:aniliberty_multiplatform/src/features/promotions/widget/widget_model/promotions_wm.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class PromotionsBannerLayout extends StatefulWidget {
   const PromotionsBannerLayout({super.key});

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// {@template no_animation_page_transitions_builder}
 /// A page transition builder that does not animate the page transition.

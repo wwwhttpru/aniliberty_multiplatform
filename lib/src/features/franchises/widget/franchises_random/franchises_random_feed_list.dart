@@ -6,7 +6,7 @@ import 'package:aniliberty_multiplatform/src/features/franchises/widget/common/c
 import 'package:aniliberty_multiplatform/src/features/franchises/widget/consumer/consumer.dart';
 import 'package:aniliberty_multiplatform/src/features/franchises/widget/scope/scope.dart';
 import 'package:aniliberty_multiplatform/src/features/franchises/widget/widget_model/widget_model.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 class FranchisesRandomFeedList extends StatefulWidget {
   const FranchisesRandomFeedList({super.key});

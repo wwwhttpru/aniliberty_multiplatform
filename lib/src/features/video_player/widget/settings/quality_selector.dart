@@ -3,7 +3,7 @@ import 'package:aniliberty_multiplatform/src/features/video_player/domain/domain
 import 'package:aniliberty_multiplatform/src/features/video_player/widget/consumer/consumer.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/widget/scope/scope.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/widget/settings/settings_section_title.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class QualitySelector extends StatelessWidget {
   /// HLS player streaming data with different quality options

@@ -2,7 +2,7 @@ import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/datasource_v2/datasource_v2.dart';
 import 'package:aniliberty_multiplatform/src/features/release/widget/release/release_episodes_layout.dart';
 import 'package:aniliberty_multiplatform/src/features/release/widget/release/release_members_layout.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ReleaseTabsLayout extends StatelessWidget {
   const ReleaseTabsLayout({super.key});

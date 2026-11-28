@@ -21,7 +21,7 @@ class SearchNavigationModule implements NavigationModule {
     RouteBuilderDeclaration(
       route: _route.search,
       routeBuilder: RouteBuilder.widget(
-        pageFactory: const PagesFactory<void>.material(
+        pageFactory: const AppMaterialPageFactory<void>(
           fullscreenDialog: true,
         ),
         builder: (context, routeNode) => const SearchReleasesScreen(),

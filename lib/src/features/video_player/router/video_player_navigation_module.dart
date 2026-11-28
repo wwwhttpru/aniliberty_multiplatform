@@ -22,7 +22,7 @@ class VideoPlayerNavigationModule implements NavigationModule {
     RouteBuilderDeclaration(
       route: _route.video,
       routeBuilder: RouteBuilder.widget(
-        pageFactory: const PagesFactory<void>.material(
+        pageFactory: const AppMaterialPageFactory<void>(
           fullscreenDialog: true,
         ),
         builder: (context, routeNode) {

@@ -1,7 +1,7 @@
 import 'package:aniliberty_multiplatform/src/features/app_status/di/di.dart';
 import 'package:aniliberty_multiplatform/src/features/app_status/domain/domain.dart';
 import 'package:aniliberty_multiplatform/src/features/app_status/widget/widget_model/app_status_wm.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// Scope widget for app status feature.
 ///

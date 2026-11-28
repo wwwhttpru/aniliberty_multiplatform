@@ -10,7 +10,7 @@ get:
 
 codegen: get
 	@echo "Running codegeneration"
-	@flutter pub run build_runner build -d
+	@dart run build_runner build
 
 build-web: get
 	@echo "Build web"

@@ -1,7 +1,8 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoPageTransitionsBuilder;
 import 'package:dynamic_color/dynamic_color.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AppThemeBuilder extends StatelessWidget {
   final Widget Function(ThemeData lightTheme, ThemeData darkTheme) builder;
