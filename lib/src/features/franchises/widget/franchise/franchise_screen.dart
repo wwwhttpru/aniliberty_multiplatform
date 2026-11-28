@@ -6,8 +6,7 @@ import 'package:aniliberty_multiplatform/src/features/franchises/widget/franchis
 import 'package:aniliberty_multiplatform/src/features/franchises/widget/franchise/franchise_release_info_layout.dart';
 import 'package:aniliberty_multiplatform/src/features/franchises/widget/scope/scope.dart';
 import 'package:aniliberty_multiplatform/src/features/franchises/widget/widget_model/widget_model.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
+import 'package:material_ui/material_ui.dart';
 
 class FranchiseScreen extends StatefulWidget {
   const FranchiseScreen({super.key});

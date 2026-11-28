@@ -9,7 +9,7 @@ import 'package:aniliberty_multiplatform/src/features/catalog/widget/consumer/ca
 import 'package:aniliberty_multiplatform/src/features/catalog/widget/consumer/catalog_references_state_consumer.dart';
 import 'package:aniliberty_multiplatform/src/features/catalog/widget/scope/catalog_scope.dart';
 import 'package:aniliberty_multiplatform/src/features/catalog/widget/widget_model/catalog_filter_wm.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CatalogFilterSheet extends StatefulWidget {
   const CatalogFilterSheet({super.key});

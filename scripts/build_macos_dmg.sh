@@ -25,7 +25,7 @@ flutter pub get
 # Codegen (как в release workflow)
 if grep -q "build_runner" pubspec.yaml 2>/dev/null; then
   echo "Запуск build_runner..."
-  flutter pub run build_runner build -d
+  dart run build_runner build
 fi
 
 # Сборка без подписи: отключаем codesign и команду разработчика

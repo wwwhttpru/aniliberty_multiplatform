@@ -5,8 +5,7 @@ import 'package:aniliberty_multiplatform/src/features/video_content/widget/commo
 import 'package:aniliberty_multiplatform/src/features/video_content/widget/consumer/video_content_all_state_consumer.dart';
 import 'package:aniliberty_multiplatform/src/features/video_content/widget/scope/video_content_scope.dart';
 import 'package:aniliberty_multiplatform/src/features/video_content/widget/widget_model/video_content_all_wm.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Screen for displaying all video content.
 class VideoContentAllScreen extends StatefulWidget {

@@ -2,7 +2,7 @@ import 'package:aniliberty_multiplatform/src/features/auth/auth.dart';
 import 'package:aniliberty_multiplatform/src/features/profile/di/di.dart';
 import 'package:aniliberty_multiplatform/src/features/profile/domain/domain.dart';
 import 'package:aniliberty_multiplatform/src/features/profile/widget/widget_model/profile_wm.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:yx_scope_flutter/yx_scope_flutter.dart';
 
 class ProfileScope extends StatelessWidget {

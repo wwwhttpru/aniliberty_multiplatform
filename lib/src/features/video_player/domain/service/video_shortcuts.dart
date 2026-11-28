@@ -1,6 +1,6 @@
 import 'package:aniliberty_multiplatform/src/features/video_player/widget/widget_model/widget_model.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 
 enum VideoShortcut {
   /// Play/Pause

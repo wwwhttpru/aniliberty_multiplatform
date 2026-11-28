@@ -5,7 +5,7 @@ import 'package:aniliberty_multiplatform/src/features/promotions/promotions.dart
 import 'package:aniliberty_multiplatform/src/features/release/release.dart';
 import 'package:aniliberty_multiplatform/src/features/schedule/schedule.dart';
 import 'package:aniliberty_multiplatform/src/features/video_content/video_content.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class FeedScreen extends StatelessWidget {
   const FeedScreen({super.key});

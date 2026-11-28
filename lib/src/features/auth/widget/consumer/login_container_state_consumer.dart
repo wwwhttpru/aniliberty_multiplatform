@@ -1,6 +1,6 @@
 import 'package:aniliberty_multiplatform/src/features/auth/di/auth_login_container_scope.dart';
 import 'package:aniliberty_multiplatform/src/features/auth/domain/domain.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:yx_state_flutter/yx_state_flutter.dart';
 
 class LoginContainerStateBuilder extends StatelessWidget {

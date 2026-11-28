@@ -1,6 +1,6 @@
 import 'package:aniliberty_multiplatform/src/features/video_player/di/di.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/domain/domain.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:yx_state_flutter/yx_state_flutter.dart';
 
 class EpisodeContainerStateBuilder extends StatelessWidget {

@@ -5,7 +5,7 @@ import 'package:aniliberty_multiplatform/src/features/release/widget/consumer/co
 import 'package:aniliberty_multiplatform/src/features/release/widget/release/release_tabs_layout.dart';
 import 'package:aniliberty_multiplatform/src/features/release/widget/scope/scope.dart';
 import 'package:aniliberty_multiplatform/src/features/release/widget/widget_model/widget_model.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ReleaseScreen extends StatefulWidget {
   const ReleaseScreen({super.key});

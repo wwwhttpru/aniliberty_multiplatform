@@ -6,8 +6,7 @@ import 'package:aniliberty_multiplatform/src/features/catalog/widget/catalog_rel
 import 'package:aniliberty_multiplatform/src/features/catalog/widget/consumer/catalog_release_state_consumer.dart';
 import 'package:aniliberty_multiplatform/src/features/catalog/widget/scope/catalog_scope.dart';
 import 'package:aniliberty_multiplatform/src/features/catalog/widget/widget_model/catalog_release_wm.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CatalogReleaseScreen extends StatelessWidget {
   const CatalogReleaseScreen({super.key});

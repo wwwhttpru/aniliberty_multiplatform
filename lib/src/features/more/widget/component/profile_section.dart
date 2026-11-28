@@ -3,7 +3,7 @@ import 'package:aniliberty_multiplatform/src/datasource_v2/datasource_v2.dart';
 import 'package:aniliberty_multiplatform/src/features/more/widget/component/section_widget.dart';
 import 'package:aniliberty_multiplatform/src/features/more/widget/scope/more_scope.dart';
 import 'package:aniliberty_multiplatform/src/features/profile/profile.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ProfileSection extends StatelessWidget {
   const ProfileSection({super.key});

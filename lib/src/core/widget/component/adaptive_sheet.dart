@@ -1,5 +1,5 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// An adaptive bottom sheet that automatically adjusts to different platforms and screen sizes.
 ///

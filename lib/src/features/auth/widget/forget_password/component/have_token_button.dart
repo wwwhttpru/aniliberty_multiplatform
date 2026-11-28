@@ -1,7 +1,7 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/features/auth/widget/consumer/forget_password_state_consumer.dart';
 import 'package:aniliberty_multiplatform/src/features/auth/widget/scope/auth_forget_password_scope.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Button for opening reset password screen
 class HaveTokenButton extends StatelessWidget {

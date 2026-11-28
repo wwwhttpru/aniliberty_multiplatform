@@ -5,7 +5,7 @@ import 'package:aniliberty_multiplatform/src/features/tab_bar/widget/screen/comp
 import 'package:aniliberty_multiplatform/src/features/tab_bar/widget/screen/component/rail_theme_button.dart';
 import 'package:aniliberty_multiplatform/src/features/tab_bar/widget/screen/tab_bar_animations.dart';
 import 'package:aniliberty_multiplatform/src/features/tab_bar/widget/screen/transition/nav_rail_transition.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class DisappearingNavigationRail extends StatelessWidget {
   /// Rail animation

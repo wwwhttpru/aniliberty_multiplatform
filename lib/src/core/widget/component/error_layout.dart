@@ -1,5 +1,5 @@
 import 'package:aniliberty_multiplatform/src/core/widget/component/placeholder_image.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ErrorLayout extends StatelessWidget {
   final VoidCallback onTap;

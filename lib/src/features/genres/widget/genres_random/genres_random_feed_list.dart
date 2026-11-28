@@ -7,7 +7,7 @@ import 'package:aniliberty_multiplatform/src/features/genres/widget/common/genre
 import 'package:aniliberty_multiplatform/src/features/genres/widget/consumer/consumer.dart';
 import 'package:aniliberty_multiplatform/src/features/genres/widget/scope/scope.dart';
 import 'package:aniliberty_multiplatform/src/features/genres/widget/widget_model/genres_random_wm.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 class GenresRandomFeedList extends StatefulWidget {
   const GenresRandomFeedList({super.key});

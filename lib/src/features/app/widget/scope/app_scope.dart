@@ -2,7 +2,7 @@ import 'package:aniliberty_multiplatform/src/core/config/config.dart';
 import 'package:aniliberty_multiplatform/src/core/network/network.dart';
 import 'package:aniliberty_multiplatform/src/core/widget/component/component.dart';
 import 'package:aniliberty_multiplatform/src/features/app/di/di.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:yx_scope_flutter/yx_scope_flutter.dart';
 
 class AppScope extends StatelessWidget {

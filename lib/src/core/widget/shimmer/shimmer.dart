@@ -77,10 +77,8 @@ class Shimmer extends LeafRenderObjectWidget {
     BuildContext context,
     covariant ShimmerRenderObject renderObject,
   ) => renderObject.update(
-    highlight:
-        highlight, // Update shimmer (primary) highlight color for the shimmer effect
-    background:
-        background, // Update background (secondary) color for the shimmer effect
+    highlight: highlight, // Update shimmer (primary) highlight color for the shimmer effect
+    background: background, // Update background (secondary) color for the shimmer effect
     speed: speed, // Speed of the shimmer effect multiplier
     size: size, // Size of the shimmer effect
     radius: radius, // Radius for rounded corners

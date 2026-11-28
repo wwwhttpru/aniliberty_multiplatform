@@ -1,6 +1,6 @@
 import 'package:aniliberty_multiplatform/src/features/features.dart';
 import 'package:aniliberty_multiplatform/src/features/more/widget/component/section_widget.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AccountSection extends StatelessWidget {
   const AccountSection({super.key});

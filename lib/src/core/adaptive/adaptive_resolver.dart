@@ -1,6 +1,6 @@
 import 'package:aniliberty_multiplatform/src/core/adaptive/adaptive_scope.dart';
 import 'package:aniliberty_multiplatform/src/core/adaptive/window_size.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Система адаптивного разрешения значений
 /// Позволяет устанавливать различные значения в зависимости от размера экрана

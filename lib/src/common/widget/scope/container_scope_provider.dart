@@ -1,5 +1,5 @@
 import 'package:aniliberty_multiplatform/src/common/widget/scope/scope_progress_layout.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:yx_scope/yx_scope.dart';
 
 // ignore: implementation_imports

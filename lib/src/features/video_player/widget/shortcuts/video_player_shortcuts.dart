@@ -1,5 +1,5 @@
 import 'package:aniliberty_multiplatform/src/features/video_player/widget/scope/scope.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// VideoPlayerShortcuts provides keyboard shortcuts for video player control.
 class VideoPlayerShortcuts extends StatelessWidget {

@@ -1,6 +1,6 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/features/search/widget/scope/search_scope.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SearchReleaseTextField extends StatefulWidget {
   const SearchReleaseTextField({super.key});

@@ -1,5 +1,5 @@
 import 'package:aniliberty_multiplatform/src/features/video_player/domain/domain.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class EpisodeNameTile extends StatelessWidget {
   final Episode episode;

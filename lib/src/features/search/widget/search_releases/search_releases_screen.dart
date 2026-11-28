@@ -5,7 +5,7 @@ import 'package:aniliberty_multiplatform/src/features/search/widget/consumer/ani
 import 'package:aniliberty_multiplatform/src/features/search/widget/scope/search_scope.dart';
 import 'package:aniliberty_multiplatform/src/features/search/widget/search_releases/search_release_list_item.dart';
 import 'package:aniliberty_multiplatform/src/features/search/widget/search_releases/search_release_text_field.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SearchReleasesScreen extends StatelessWidget {
   const SearchReleasesScreen({super.key});

@@ -3,7 +3,7 @@ import 'package:aniliberty_multiplatform/src/features/app/app.dart';
 import 'package:aniliberty_multiplatform/src/features/schedule/di/di.dart';
 import 'package:aniliberty_multiplatform/src/features/schedule/domain/domain.dart';
 import 'package:aniliberty_multiplatform/src/features/schedule/widget/widget_model/widget_model.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:yx_scope_flutter/yx_scope_flutter.dart';
 
 class ScheduleScope extends StatelessWidget {

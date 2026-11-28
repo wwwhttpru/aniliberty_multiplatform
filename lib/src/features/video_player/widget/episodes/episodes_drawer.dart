@@ -2,8 +2,7 @@ import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/widget/consumer/consumer.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/widget/episodes/episode_list_tile.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/widget/scope/scope.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
+import 'package:material_ui/material_ui.dart';
 
 class EpisodesDrawer extends StatelessWidget {
   const EpisodesDrawer({super.key});

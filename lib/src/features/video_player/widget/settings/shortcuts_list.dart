@@ -1,7 +1,7 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/domain/service/video_shortcuts.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/widget/settings/settings_section_title.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ShortcutsList extends StatelessWidget {
   const ShortcutsList({super.key});

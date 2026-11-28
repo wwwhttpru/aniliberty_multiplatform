@@ -4,7 +4,7 @@ import 'package:aniliberty_multiplatform/src/features/video_content/di/di.dart';
 import 'package:aniliberty_multiplatform/src/features/video_content/domain/domain.dart';
 import 'package:aniliberty_multiplatform/src/features/video_content/widget/widget_model/video_content_all_wm.dart';
 import 'package:aniliberty_multiplatform/src/features/video_content/widget/widget_model/video_content_random_wm.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:yx_scope_flutter/yx_scope_flutter.dart';
 
 /// Scope widget for video content feature.

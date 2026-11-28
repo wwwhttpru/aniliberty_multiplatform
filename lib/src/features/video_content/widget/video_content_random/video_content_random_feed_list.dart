@@ -6,7 +6,7 @@ import 'package:aniliberty_multiplatform/src/features/video_content/widget/commo
 import 'package:aniliberty_multiplatform/src/features/video_content/widget/consumer/video_content_random_state_consumer.dart';
 import 'package:aniliberty_multiplatform/src/features/video_content/widget/scope/video_content_scope.dart';
 import 'package:aniliberty_multiplatform/src/features/video_content/widget/widget_model/video_content_random_wm.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// Feed list widget for displaying random video content.
 class VideoContentRandomFeedList extends StatefulWidget {

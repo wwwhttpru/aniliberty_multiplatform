@@ -4,7 +4,7 @@ import 'package:aniliberty_multiplatform/src/features/settings/di/di.dart';
 import 'package:aniliberty_multiplatform/src/features/settings/domain/domain.dart';
 import 'package:aniliberty_multiplatform/src/features/settings/widget/widget_model/general_settings_wm.dart';
 import 'package:aniliberty_multiplatform/src/features/settings/widget/widget_model/video_settings_wm.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:yx_scope_flutter/yx_scope_flutter.dart';
 
 class SettingsScope extends StatelessWidget {

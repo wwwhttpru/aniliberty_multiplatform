@@ -4,7 +4,7 @@ import 'package:aniliberty_multiplatform/src/features/video_player/widget/consum
 import 'package:aniliberty_multiplatform/src/features/video_player/widget/scope/scope.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/widget/settings/quality_selector.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/widget/settings/shortcuts_list.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});

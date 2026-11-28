@@ -1,7 +1,7 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/features/auth/widget/scope/auth_reset_password_scope.dart';
 import 'package:aniliberty_multiplatform/src/features/auth/widget/widget_model/reset_password_wm.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Text fields for token, password and password confirmation
 class ResetPasswordTextFields extends StatefulWidget {

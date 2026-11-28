@@ -3,7 +3,7 @@ import 'package:aniliberty_multiplatform/src/features/app/app.dart';
 import 'package:aniliberty_multiplatform/src/features/catalog/di/di.dart';
 import 'package:aniliberty_multiplatform/src/features/catalog/domain/domain.dart';
 import 'package:aniliberty_multiplatform/src/features/catalog/widget/widget.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:yx_scope_flutter/yx_scope_flutter.dart';
 
 /// Scope widget for catalog feature.

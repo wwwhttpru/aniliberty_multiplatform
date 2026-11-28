@@ -1,6 +1,6 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/features/app_status/widget/screen/component/endpoint_item.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Card displaying available API endpoints.
 class EndpointsCard extends StatelessWidget {

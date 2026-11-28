@@ -1,6 +1,6 @@
 import 'package:aniliberty_multiplatform/src/features/more/widget/component/section_widget.dart';
 import 'package:aniliberty_multiplatform/src/features/more/widget/scope/more_scope.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SettingsSection extends StatelessWidget {
   const SettingsSection({super.key});

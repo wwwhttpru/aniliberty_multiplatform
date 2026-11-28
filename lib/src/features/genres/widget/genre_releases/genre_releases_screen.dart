@@ -3,10 +3,8 @@ import 'package:aniliberty_multiplatform/src/datasource_v2/datasource_v2.dart';
 import 'package:aniliberty_multiplatform/src/features/genres/widget/consumer/consumer.dart';
 import 'package:aniliberty_multiplatform/src/features/genres/widget/scope/scope.dart';
 import 'package:aniliberty_multiplatform/src/features/genres/widget/widget_model/genre_releases_wm.dart';
-
 import 'package:aniliberty_multiplatform/src/features/release/release.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
+import 'package:material_ui/material_ui.dart';
 
 class GenreReleasesScreen extends StatefulWidget {
   const GenreReleasesScreen({super.key});

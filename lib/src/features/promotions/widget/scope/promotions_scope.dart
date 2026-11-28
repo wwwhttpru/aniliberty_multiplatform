@@ -3,7 +3,7 @@ import 'package:aniliberty_multiplatform/src/features/app/app.dart';
 import 'package:aniliberty_multiplatform/src/features/promotions/di/di.dart';
 import 'package:aniliberty_multiplatform/src/features/promotions/domain/domain.dart';
 import 'package:aniliberty_multiplatform/src/features/promotions/widget/widget_model/promotions_wm.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:yx_scope_flutter/yx_scope_flutter.dart';
 
 class PromotionsScope extends StatelessWidget {

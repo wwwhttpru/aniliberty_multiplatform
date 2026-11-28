@@ -1,7 +1,7 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/features/auth/widget/scope/auth_forget_password_scope.dart';
 import 'package:aniliberty_multiplatform/src/features/auth/widget/widget_model/forget_password_wm.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Text field for email
 class ForgetPasswordTextField extends StatefulWidget {

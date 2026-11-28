@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:aniliberty_multiplatform/src/common/widget/scope/container_scope_provider.dart';
 import 'package:aniliberty_multiplatform/src/common/widget/scope/scope_progress_layout.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:yx_scope/yx_scope.dart';
 import 'package:yx_state/yx_state.dart';
 

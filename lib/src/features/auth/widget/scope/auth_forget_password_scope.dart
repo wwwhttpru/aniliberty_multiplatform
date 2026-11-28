@@ -3,7 +3,7 @@ import 'package:aniliberty_multiplatform/src/features/auth/di/di.dart';
 import 'package:aniliberty_multiplatform/src/features/auth/domain/domain.dart';
 import 'package:aniliberty_multiplatform/src/features/auth/widget/consumer/forget_password_container_state_consumer.dart';
 import 'package:aniliberty_multiplatform/src/features/auth/widget/widget_model/forget_password_wm.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// {@template auth_forget_password_scope}
 /// Scope widget for forget password screen
