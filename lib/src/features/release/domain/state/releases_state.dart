@@ -21,6 +21,13 @@ sealed class ReleasesState with _$ReleasesState {
   /// Данные загружены
   const factory ReleasesState.success({
     required AnimeReleasesModel releases,
+
+    /// Earliest visible page. Pagination tracks the other end of the range.
+    @Default(1) int firstPage,
+    AnimeCommonPaginationModel? pagination,
+    @Default(false) bool requestingPrevious,
+    @Default(false) bool loadingMore,
+    @Default(false) bool failedToLoadMore,
   }) = _SuccessReleasesState;
 
   /// Не удалось загрузить данные

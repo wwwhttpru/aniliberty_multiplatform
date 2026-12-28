@@ -12,22 +12,27 @@ final class ReleaseRepository implements IReleaseRepository {
   });
 
   @override
-  Future<AnimeReleasesModel> releasesLatestFromNetwork({
+  Future<AnimeCatalogReleaseModel> latest({
+    required int page,
     required int limit,
-  }) => _remoteDB.releasesLatest(limit);
+  }) => _remoteDB.latest(page: page, limit: limit);
 
   @override
-  Future<AnimeReleasesModel> releasesRandomFromNetwork({
+  Future<AnimeReleasesModel> recommended(int releaseId) =>
+      _remoteDB.recommended(releaseId);
+
+  @override
+  Future<AnimeReleasesModel> random({
     required int limit,
   }) => _remoteDB.releasesRandom(limit);
 
   @override
-  Future<AnimeReleaseModel> releasesByAliasOrIDFromNetwork(
+  Future<AnimeReleaseModel> releaseByAliasOrId(
     String aliasOrId,
   ) => _remoteDB.releasesByAliasOrID(aliasOrId);
 
   @override
-  Future<AnimeReleaseEpisodeModel> releaseEpisodeByIdFromNetwork(
+  Future<AnimeReleaseEpisodeModel> episodeById(
     String releaseEpisodeId,
   ) => _remoteDB.releaseEpisodeById(releaseEpisodeId);
 }

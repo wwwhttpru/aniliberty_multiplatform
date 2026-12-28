@@ -1,5 +1,6 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/domain/service/video_shortcuts.dart';
+import 'package:aniliberty_multiplatform/src/features/video_player/widget/settings/browser_playback.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/widget/settings/settings_section_title.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,14 +10,15 @@ class ShortcutsList extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SettingsSectionTitle(
     title: 'Горячие клавиши',
-    children: VideoShortcut.values
-        .map(
-          (shortcut) => _ShortcutItem(
-            description: shortcut.descriptionOf(context),
-            keyCombination: shortcut.labelOf(context),
-          ),
-        )
-        .toList(growable: false),
+    children: [
+      for (final shortcut in VideoShortcut.values)
+        _ShortcutItem(
+          description: shortcut.descriptionOf(context),
+          keyCombination: shortcut.labelOf(context),
+        ),
+      if (isPictureInPictureSupported(context))
+        const _ShortcutItem(description: 'Мини-плеер', keyCombination: 'P'),
+    ],
   );
 }
 

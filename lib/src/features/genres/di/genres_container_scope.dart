@@ -157,9 +157,11 @@ class GenresContainerScope extends DataScopeContainer<GenresContainerInputScope>
   @override
   GenreReleasesContainerInputScope createInputScope({
     required int genreId,
+    required int firstPage,
   }) => GenreReleasesContainerInputScope(
     repository: _repository.get,
     genreId: genreId,
+    firstPage: firstPage,
   );
 }
 

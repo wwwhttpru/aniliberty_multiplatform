@@ -31,53 +31,60 @@ class _LoginTextFieldsState extends State<LoginTextFields> {
 
   @override
   void dispose() {
+    _obscurePasswordNotifier.dispose();
     _loginController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      TextField(
-        controller: _loginController,
-        decoration: InputDecoration(
-          labelText: 'Логин',
-          prefixIcon: const Icon(Icons.person_outline),
-          border: context.resolver.inputBorder,
+  Widget build(BuildContext context) => AutofillGroup(
+    onDisposeAction: AutofillContextAction.cancel,
+    child: Column(
+      children: [
+        TextField(
+          controller: _loginController,
+          autocorrect: false,
+          decoration: InputDecoration(
+            labelText: 'Логин',
+            prefixIcon: const Icon(Icons.person_outline),
+            border: context.resolver.inputBorder,
+          ),
+          textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.username],
+          onChanged: _loginWM.setLogin,
         ),
-        textInputAction: TextInputAction.next,
-        autofillHints: const [AutofillHints.username],
-        onChanged: _loginWM.setLogin,
-      ),
-      const SizedBox(height: 16),
-      ValueListenableBuilder(
-        valueListenable: _obscurePasswordNotifier,
-        builder: (context, value, child) {
-          return TextField(
-            controller: _passwordController,
-            obscureText: _obscurePasswordNotifier.value,
-            decoration: InputDecoration(
-              labelText: 'Пароль',
-              prefixIcon: const Icon(Icons.lock_outline),
-              suffixIcon: IconButton(
-                icon: Icon(
-                  _obscurePasswordNotifier.value
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
+        const SizedBox(height: 16),
+        ValueListenableBuilder(
+          valueListenable: _obscurePasswordNotifier,
+          builder: (context, value, child) {
+            return TextField(
+              controller: _passwordController,
+              autocorrect: false,
+              enableSuggestions: false,
+              obscureText: _obscurePasswordNotifier.value,
+              decoration: InputDecoration(
+                labelText: 'Пароль',
+                prefixIcon: const Icon(Icons.lock_outline),
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    _obscurePasswordNotifier.value
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                  ),
+                  onPressed: _toggleObscurePassword,
                 ),
-                onPressed: _toggleObscurePassword,
+                border: context.resolver.inputBorder,
               ),
-              border: context.resolver.inputBorder,
-            ),
-            textInputAction: TextInputAction.done,
-            autofillHints: const [AutofillHints.password],
-            onChanged: _loginWM.setPassword,
-            onSubmitted: (_) => _onDone,
-          );
-        },
-      ),
-    ],
+              textInputAction: TextInputAction.done,
+              autofillHints: const [AutofillHints.password],
+              onChanged: _loginWM.setPassword,
+              onSubmitted: (_) => _onDone(),
+            );
+          },
+        ),
+      ],
+    ),
   );
 
   void _toggleObscurePassword() {

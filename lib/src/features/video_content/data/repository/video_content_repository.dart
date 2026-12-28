@@ -1,4 +1,3 @@
-import 'package:aniliberty_multiplatform/src/datasource_v2/datasource_v2.dart';
 import 'package:aniliberty_multiplatform/src/features/video_content/data/datasource/video_content_remote_db.dart';
 import 'package:aniliberty_multiplatform/src/features/video_content/domain/domain.dart';
 import 'package:meta/meta.dart';
@@ -23,7 +22,6 @@ class VideoContentRepository implements IVideoContentRepository {
   });
 
   @override
-  Future<MediaVideoContentsModel> readVideoContentsFromNetwork({
-    required int limit,
-  }) => _remoteDB.readVideoContents(limit: limit);
+  Future<VideoPage> loadPage({required int page, required int limit}) =>
+      _remoteDB.readPage(page: page, limit: limit);
 }

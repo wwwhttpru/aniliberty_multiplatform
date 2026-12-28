@@ -3,10 +3,14 @@ import 'package:aniliberty_multiplatform/src/datasource_v2/datasource_v2.dart';
 import 'package:meta/meta.dart';
 
 abstract interface class IReleaseRemoteDB {
-  /// Возвращает данные по последним релизам
-  ///
-  /// [limit] - Количество последних релизов в выдаче
-  Future<AnimeReleasesModel> releasesLatest(int limit);
+  /// Retrieves a one-based page of recently updated releases.
+  Future<AnimeCatalogReleaseModel> latest({
+    required int page,
+    required int limit,
+  });
+
+  /// Retrieves recommendations scored against one specific release.
+  Future<AnimeReleasesModel> recommended(int releaseId);
 
   /// Возвращает данные по случайным релизам
   ///
@@ -26,7 +30,8 @@ abstract interface class IReleaseRemoteDB {
   );
 }
 
-/// Подробнее об API: <https://anilibria.top/api/docs/v1#/>
+/// GET /anime/releases/latest and /recommended.
+/// See <https://aniliberty.top/api/docs/v1>.
 @immutable
 final class ReleaseRemoteDB implements IReleaseRemoteDB {
   final AppNetwork _appNetwork;
@@ -34,13 +39,33 @@ final class ReleaseRemoteDB implements IReleaseRemoteDB {
   const ReleaseRemoteDB({required this._appNetwork});
 
   @override
-  Future<AnimeReleasesModel> releasesLatest(int limit) async {
-    final response = await _appNetwork.coreV2.get<List<Object?>>(
+  Future<AnimeCatalogReleaseModel> latest({
+    required int page,
+    required int limit,
+  }) async {
+    final response = await _appNetwork.coreV2.get<Map<String, Object?>>(
       '/anime/releases/latest',
-      queryParameters: {'limit': limit},
+      queryParameters: {'limit': limit, 'page': page},
+    );
+    final data = response.data;
+    if (data == null) throw const FormatException('Missing latest releases');
+    final result = AnimeCatalogReleaseModel.fromJson(data);
+    if (result.meta.pagination.currentPage != page) {
+      throw const FormatException('Unexpected latest releases page');
+    }
+
+    return result;
+  }
+
+  @override
+  Future<AnimeReleasesModel> recommended(int releaseId) async {
+    final response = await _appNetwork.coreV2.get<List<Object?>>(
+      '/anime/releases/recommended',
+      queryParameters: {'release_id': releaseId, 'limit': 12},
     );
 
-    final data = ArgumentError.checkNotNull(response.data, 'response');
+    final data = response.data;
+    if (data == null) throw const FormatException('Missing recommendations');
     return AnimeReleasesModel.fromJson({'releases': data});
   }
 
@@ -51,17 +76,19 @@ final class ReleaseRemoteDB implements IReleaseRemoteDB {
       queryParameters: {'limit': limit},
     );
 
-    final data = ArgumentError.checkNotNull(response.data, 'response');
+    final data = response.data;
+    if (data == null) throw const FormatException('Missing release data');
     return AnimeReleasesModel.fromJson({'releases': data});
   }
 
   @override
   Future<AnimeReleaseModel> releasesByAliasOrID(String aliasOrId) async {
     final response = await _appNetwork.coreV2.get<Map<String, Object?>>(
-      '/anime/releases/$aliasOrId',
+      '/anime/releases/${Uri.encodeComponent(aliasOrId)}',
     );
 
-    final data = ArgumentError.checkNotNull(response.data, 'response');
+    final data = response.data;
+    if (data == null) throw const FormatException('Missing release data');
     return AnimeReleaseModel.fromJson(data);
   }
 
@@ -73,7 +100,8 @@ final class ReleaseRemoteDB implements IReleaseRemoteDB {
       '/anime/releases/episodes/$releaseEpisodeId',
     );
 
-    final data = ArgumentError.checkNotNull(response.data, 'response');
+    final data = response.data;
+    if (data == null) throw const FormatException('Missing release data');
     return AnimeReleaseEpisodeModel.fromJson(data);
   }
 }

@@ -108,7 +108,7 @@ class _Decoration extends StatelessWidget {
       gradient: LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        stops: [0, 70, 100],
+        stops: [0, 0.7, 1],
         colors: [
           Color.fromARGB(0, 16, 16, 16),
           Color.fromARGB(178, 16, 16, 16),

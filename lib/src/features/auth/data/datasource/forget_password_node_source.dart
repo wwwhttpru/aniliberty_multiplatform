@@ -44,9 +44,10 @@ class ForgetPasswordNodeSource
   Future<void> init() async {
     assert(_onNodeSub == null, 'onNodeSub must be null');
 
-    _onNodeSub ??= _nodeReadable.stream.whereType<RouteNode>().listen(
-      _onNode,
-    );
+    _onNodeSub ??= _nodeReadable.stream
+        .startWith(_nodeReadable.state)
+        .whereType<RouteNode>()
+        .listen(_onNode);
 
     return Future<void>.value();
   }

@@ -1,5 +1,6 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/features/features.dart';
+import 'package:aniliberty_multiplatform/src/features/together/widget/party_scope.dart';
 import 'package:flutter/widgets.dart';
 
 class App extends StatelessWidget {
@@ -18,7 +19,7 @@ class App extends StatelessWidget {
           child: VideoContentScope(
             child: SearchScope(
               child: ReleasesScope(
-                child: AppUi(),
+                child: PartyScope(child: AppUi()),
               ),
             ),
           ),

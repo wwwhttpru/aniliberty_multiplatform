@@ -3,6 +3,7 @@ import 'package:aniliberty_multiplatform/src/features/video_player/domain/domain
 import 'package:aniliberty_multiplatform/src/features/video_player/router/video_player_guard.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/router/video_player_route.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/widget/widget.dart';
+import 'package:flutter/widgets.dart';
 import 'package:yx_navigation/yx_navigation.dart';
 import 'package:yx_navigation_flutter/yx_navigation_flutter.dart';
 
@@ -32,10 +33,11 @@ class VideoPlayerNavigationModule implements NavigationModule {
             throw ArgumentError.value(value, _route.episodeId);
           }
 
+          final session = _route.sessionId(value, routeNode.arguments);
           return PlayerEpisodeScope(
             episodeContainerSM: _episodeContainerSM,
-            episodeId: value,
-            child: const VideoPlayerScreen(),
+            episodeId: session,
+            child: VideoPlayerScreen(key: ValueKey(session)),
           );
         },
       ),
@@ -58,7 +60,7 @@ class VideoPlayerNavigationModule implements NavigationModule {
 
           return PlayerEpisodeScope(
             episodeContainerSM: _episodeContainerSM,
-            episodeId: value,
+            episodeId: _route.sessionId(value, routeNode.arguments),
             child: const SettingsScreen(),
           );
         },

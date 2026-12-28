@@ -14,12 +14,22 @@ class ReleaseRoute {
   /// Release latest all screen ID.
   YxRoute get releaseLatestAll => const YxRoute(id: 'releases-latest-all');
 
+  /// Global torrent archive, accessible from any tab.
+  YxRoute get torrents => const YxRoute(id: 'torrents');
+
   /// Release screen argument key.
   String get releaseAliasOrId => 'alias_or_id';
 
+  /// Reuse the release holder while viewing its comments.
+  String get section => 'section';
+  String get comments => 'comments';
+
   /// Get alias or id from map.
   String? getAliasOrIDFromMap(Map<String, String> map) {
-    final value = map[releaseAliasOrId];
+    final value = map[releaseAliasOrId]?.trim();
+    if (value == null || value.isEmpty || value == '.' || value == '..') {
+      return null;
+    }
     return value;
   }
 

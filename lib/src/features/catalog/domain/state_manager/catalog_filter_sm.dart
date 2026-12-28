@@ -17,14 +17,29 @@ class CatalogFilterSM extends StateManager<CatalogFilterState> {
   CatalogFilterSM()
     : super(CatalogFilterState.idle(filter: CatalogFilterEntity.initial()));
 
-  /// Updates the search text in the filter.
-  ///
-  /// [value] - The new search text
-  void searchUpdate(String value) => handle(
+  CatalogFilterEntity _applied = CatalogFilterEntity.initial();
+
+  /// Replace both the displayed and submitted filters on external navigation.
+  Future<void> restore(CatalogFilterEntity filter) => handle(
     (emit) async {
-      emit(CatalogFilterState.progress(filter: state.filter));
-      final newFilter = state.filter.copyWith(search: value.trim());
-      emit(CatalogFilterState.idle(filter: newFilter));
+      _applied = filter;
+      emit(CatalogFilterState.idle(filter: filter));
+    },
+    identifier: 'restore',
+  );
+
+  /// Discards edits from a previously dismissed sheet.
+  Future<void> beginEdit() => handle(
+    (emit) async => emit(CatalogFilterState.idle(filter: _applied)),
+    identifier: 'beginEdit',
+  );
+
+  /// Searches with the last submitted filters, never with an abandoned draft.
+  Future<void> searchUpdate(String value) => handle(
+    (emit) async {
+      final query = value.trim();
+      _applied = _applied.copyWith(search: query.isEmpty ? null : query);
+      emit(CatalogFilterState.submitted(filter: _applied));
     },
     identifier: 'searchUpdate',
   );
@@ -115,7 +130,7 @@ class CatalogFilterSM extends StateManager<CatalogFilterState> {
   /// [to] - The end year
   void yearUpdate(int from, int to) => handle(
     (emit) async {
-      if (from > to || to < from) {
+      if (from > to) {
         return;
       }
 
@@ -157,10 +172,11 @@ class CatalogFilterSM extends StateManager<CatalogFilterState> {
   /// Submits the current filter.
   ///
   /// Marks the filter as submitted, which triggers the catalog release list update.
-  void submit() => handle(
+  Future<void> submit() => handle(
     (emit) async {
       emit(CatalogFilterState.progress(filter: state.filter));
-      emit(CatalogFilterState.submitted(filter: state.filter));
+      _applied = state.filter;
+      emit(CatalogFilterState.submitted(filter: _applied));
     },
     identifier: 'submit',
   );
@@ -168,11 +184,11 @@ class CatalogFilterSM extends StateManager<CatalogFilterState> {
   /// Resets the filter to initial empty state and submits it.
   ///
   /// Clears all filter parameters and marks the filter as submitted.
-  void reset() => handle(
+  Future<void> reset() => handle(
     (emit) async {
       emit(CatalogFilterState.progress(filter: state.filter));
-      final newFilter = CatalogFilterEntity.initial();
-      emit(CatalogFilterState.submitted(filter: newFilter));
+      _applied = CatalogFilterEntity.initial();
+      emit(CatalogFilterState.submitted(filter: _applied));
     },
     identifier: 'reset',
   );

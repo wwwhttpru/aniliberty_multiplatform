@@ -1,8 +1,12 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
+import 'package:aniliberty_multiplatform/src/features/franchises/data/data.dart';
+import 'package:aniliberty_multiplatform/src/features/franchises/domain/domain.dart';
 import 'package:aniliberty_multiplatform/src/features/release/data/data.dart';
 import 'package:aniliberty_multiplatform/src/features/release/domain/domain.dart';
 import 'package:aniliberty_multiplatform/src/features/release/router/router.dart';
 import 'package:aniliberty_multiplatform/src/features/release/widget/widget.dart';
+import 'package:aniliberty_multiplatform/src/features/torrents/data/torrent_repository.dart';
+import 'package:aniliberty_multiplatform/src/features/torrents/domain/torrent_repository.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/video_player.dart';
 import 'package:meta/meta.dart';
 import 'package:yx_navigation/yx_navigation.dart';
@@ -51,6 +55,12 @@ abstract interface class ReleasesContainerOutputScope {
   /// Release repository.
   abstract final IReleaseRepository releaseRepository;
 
+  /// Franchise ordering for the related releases tab.
+  abstract final IFranchisesRepository franchisesRepository;
+
+  /// Distributions shared by the feed, archive and individual release tabs.
+  abstract final ITorrentRepository torrentRepository;
+
   /// Releases navigation interactor.
   abstract final IReleasesNavigationInteractor navigationInteractor;
 
@@ -81,6 +91,12 @@ class ReleasesContainerScope
 
   @override
   IReleaseRepository get releaseRepository => _releaseRepository.get;
+
+  @override
+  ITorrentRepository get torrentRepository => _torrentRepository.get;
+
+  @override
+  IFranchisesRepository get franchisesRepository => _franchisesRepository.get;
 
   @override
   IReleasesNavigationInteractor get navigationInteractor =>
@@ -125,7 +141,8 @@ class ReleasesContainerScope
   late final _releaseContainerSM = rawAsyncDep(
     () => ReleaseContainerSM(
       route: _route.get,
-      parent: this,
+      repository: _releaseRepository.get,
+      navigationInteractor: _navigationInteractor.get,
       nodeReadable: _releaseNavigationController.get,
     ),
     init: (value) => value.init(),
@@ -138,6 +155,18 @@ class ReleasesContainerScope
 
   late final _releaseRepository = dep(
     () => ReleaseRepository(remoteDB: _releaseRemoteDB.get),
+  );
+
+  late final _torrentRepository = dep(
+    () => TorrentRepository(network: data.appNetwork),
+  );
+
+  late final _franchisesRemoteDB = dep(
+    () => FranchisesRemoteDB(appNetwork: data.appNetwork),
+  );
+
+  late final _franchisesRepository = dep(
+    () => FranchisesRepository(remoteDB: _franchisesRemoteDB.get),
   );
 
   late final _navigationInteractor = dep(

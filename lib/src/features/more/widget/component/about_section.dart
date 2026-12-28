@@ -1,3 +1,4 @@
+import 'package:aniliberty_multiplatform/src/common/widget/open_external_link.dart';
 import 'package:aniliberty_multiplatform/src/features/more/widget/component/section_widget.dart';
 import 'package:aniliberty_multiplatform/src/features/more/widget/scope/more_scope.dart';
 import 'package:material_ui/material_ui.dart';
@@ -38,19 +39,19 @@ class AboutSection extends StatelessWidget {
     return wm.openAppStatus();
   }
 
-  void _onTapHelp(BuildContext context) {
+  Future<void> _onTapHelp(BuildContext context) {
     final wm = MoreScope.wmOf(
       context,
       listen: false,
     );
-    return wm.openHelp();
+    return openExternalLink(context, wm.help);
   }
 
-  void _onTapBugReport(BuildContext context) {
+  Future<void> _onTapBugReport(BuildContext context) {
     final wm = MoreScope.wmOf(
       context,
       listen: false,
     );
-    return wm.openBugReport();
+    return openExternalLink(context, wm.bugReport);
   }
 }

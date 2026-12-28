@@ -17,6 +17,17 @@ abstract interface class IAppDatabase {
   /// Key value database for language
   abstract final IKeyValueDB<String> language;
 
+  abstract final IKeyValueDB<String> playbackSettings;
+
+  abstract final IKeyValueDB<String> quickActions;
+
+  abstract final IKeyValueDB<String> episodeQueue;
+
+  abstract final IKeyValueDB<bool> showPromotions;
+
+  /// Playback checkpoints for users without an account.
+  abstract final IKeyValueDB<String> guestHistory;
+
   /// Key value database for video quality
   abstract final IKeyValueDB<String> videoQuality;
 }
@@ -57,6 +68,36 @@ class AppDatabase implements IAppDatabase {
   late final IKeyValueDB<String> videoQuality = DriftStringKeyValueDB(
     dao: _appDriftDatabase.keyValueDao,
     key: 'video_quality',
+  );
+
+  @override
+  late final IKeyValueDB<String> playbackSettings = DriftStringKeyValueDB(
+    dao: _appDriftDatabase.keyValueDao,
+    key: 'playback_settings',
+  );
+
+  @override
+  late final IKeyValueDB<String> quickActions = DriftStringKeyValueDB(
+    dao: _appDriftDatabase.keyValueDao,
+    key: 'quick_actions',
+  );
+
+  @override
+  late final IKeyValueDB<String> episodeQueue = DriftStringKeyValueDB(
+    dao: _appDriftDatabase.keyValueDao,
+    key: 'episode_queue',
+  );
+
+  @override
+  late final IKeyValueDB<bool> showPromotions = DriftBoolKeyValueDB(
+    dao: _appDriftDatabase.keyValueDao,
+    key: 'show_promotions',
+  );
+
+  @override
+  late final IKeyValueDB<String> guestHistory = DriftStringKeyValueDB(
+    dao: _appDriftDatabase.keyValueDao,
+    key: 'guest_history',
   );
 
   /// {@macro app_database}

@@ -37,6 +37,16 @@ sealed class TitleEpisodeState with _$TitleEpisodeState {
     success: (value) => value.selectedEpisode,
   );
 
+  /// The following episode in the release's server-defined order.
+  Episode? get nextEpisode {
+    final current = episodeOrNull;
+    final episodes = releaseOrNull?.episodes;
+    if (current == null || episodes == null) return null;
+    final index = episodes.indexOf(current);
+    if (index < 0) return null;
+    return episodes.elementAtOrNull(index + 1);
+  }
+
   /// Initial state - waiting for user action to load data
   const factory TitleEpisodeState.idle() = _IdleTitleEpisodeState;
 
@@ -51,6 +61,11 @@ sealed class TitleEpisodeState with _$TitleEpisodeState {
     /// The currently selected episode
     required Episode selectedEpisode,
   }) = _SuccessTitleEpisodeState;
+
+  /// Server restrictions take precedence over a missing episode list.
+  const factory TitleEpisodeState.restricted({
+    required PlaybackRestriction reason,
+  }) = _RestrictedTitleEpisodeState;
 
   /// Error state - failed to load data
   const factory TitleEpisodeState.error() = _ErrorTitleEpisodeState;

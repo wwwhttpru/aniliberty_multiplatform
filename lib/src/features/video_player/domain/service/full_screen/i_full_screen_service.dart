@@ -24,6 +24,9 @@ abstract interface class IFullScreenService {
   /// Enter fullscreen mode
   Future<void> enterFullscreen();
 
+  /// Exit only a fullscreen mode initiated from this player.
+  Future<void> restoreWindow();
+
   /// Exit fullscreen mode
   Future<void> exitFullscreen();
 }

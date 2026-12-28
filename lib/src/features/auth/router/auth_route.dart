@@ -10,15 +10,23 @@ class AuthRoute {
   /// Login screen ID
   YxRoute get login => const YxRoute(id: 'login');
 
+  /// Login is available inside this route, so it remains after sign-in.
+  YxRoute get linkDevice => const YxRoute(id: 'link-device');
+
+  YxRoute get verifyEmail => const YxRoute(id: 'verify-email');
+
+  /// Password recovery can also start inside a signed-in profile.
+  Set<YxRoute> get guestOnlyRoutes => {login, verifyEmail};
+
   /// Forget password screen ID
   YxRoute get forgetPassword => const YxRoute(id: 'forgetPassword');
 
   /// Reset password screen ID
   YxRoute get resetPassword => const YxRoute(id: 'resetPassword');
 
-  /// Return routes which available for unauthenticated users.
+  /// Screens in the same authentication flow replace one another.
   Set<YxRoute> get unauthenticatedRoutes => {
-    login,
+    ...guestOnlyRoutes,
     forgetPassword,
     resetPassword,
   };

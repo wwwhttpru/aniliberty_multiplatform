@@ -1,5 +1,6 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/datasource_v2/datasource_v2.dart';
+import 'package:aniliberty_multiplatform/src/features/library/domain/library.dart';
 import 'package:aniliberty_multiplatform/src/features/more/widget/component/section_widget.dart';
 import 'package:aniliberty_multiplatform/src/features/more/widget/scope/more_scope.dart';
 import 'package:aniliberty_multiplatform/src/features/profile/profile.dart';
@@ -49,32 +50,25 @@ class _AuthenticatedLayout extends StatelessWidget {
     children: [
       const SectionWidget(title: 'Профиль', children: [_ProfileListTile()]),
       SectionWidget(
-        title: 'Мое',
+        title: 'Моё',
         children: [
-          ListTile(
-            leading: const Icon(Icons.favorite_border),
-            title: const Text('Избранное'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _onTapMyFavorites(context),
-          ),
-          ListTile(
-            leading: const Icon(Icons.collections_bookmark_outlined),
-            title: const Text('Коллекция'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _onTapMyCollection(context),
-          ),
+          for (final section in LibrarySection.values)
+            ListTile(
+              leading: Icon(switch (section) {
+                LibrarySection.favorites => Icons.favorite_border,
+                LibrarySection.collections =>
+                  Icons.collections_bookmark_outlined,
+                LibrarySection.notifications => Icons.notifications_none,
+              }),
+              title: Text(section.label),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () =>
+                  MoreScope.wmOf(context, listen: false).openLibrary(section),
+            ),
         ],
       ),
     ],
   );
-
-  void _onTapMyCollection(BuildContext context) {
-    // TODO(wwwhttpru): Implement navigation to my collection screen
-  }
-
-  void _onTapMyFavorites(BuildContext context) {
-    // TODO(wwwhttpru): Implement navigation to my favorites screen
-  }
 }
 
 class _ProfileListTile extends StatelessWidget {
@@ -116,11 +110,7 @@ class _ProfileListTile extends StatelessWidget {
   }
 
   void _onTap(BuildContext context) {
-    final wm = ProfileScope.profileWMOf(
-      context,
-      listen: false,
-    );
-    return wm.openProfile();
+    MoreScope.wmOf(context, listen: false).openProfile();
   }
 }
 

@@ -75,24 +75,22 @@ class ResetPasswordWM implements IResetPasswordWM {
 
   @override
   void setPassword(String password) {
-    final value = password.trim();
     final current = _resetPasswordFormSM.state.password;
-    if (value == current) {
+    if (password == current) {
       return;
     }
 
-    _resetPasswordFormSM.setPassword(value);
+    _resetPasswordFormSM.setPassword(password);
   }
 
   @override
   void setPasswordConfirmation(String passwordConfirmation) {
-    final value = passwordConfirmation.trim();
     final current = _resetPasswordFormSM.state.passwordConfirmation;
-    if (value == current) {
+    if (passwordConfirmation == current) {
       return;
     }
 
-    _resetPasswordFormSM.setPasswordConfirmation(value);
+    _resetPasswordFormSM.setPasswordConfirmation(passwordConfirmation);
   }
 
   @override

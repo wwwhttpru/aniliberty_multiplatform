@@ -40,6 +40,8 @@ class _ResetPasswordTextFieldsState extends State<ResetPasswordTextFields> {
 
   @override
   void dispose() {
+    _obscurePasswordNotifier.dispose();
+    _obscurePasswordConfirmationNotifier.dispose();
     _tokenController.dispose();
     _passwordController.dispose();
     _passwordConfirmationController.dispose();
@@ -47,72 +49,82 @@ class _ResetPasswordTextFieldsState extends State<ResetPasswordTextFields> {
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      TextField(
-        controller: _tokenController,
-        decoration: InputDecoration(
-          labelText: 'Токен',
-          prefixIcon: const Icon(Icons.key_outlined),
-          border: context.resolver.inputBorder,
+  Widget build(BuildContext context) => AutofillGroup(
+    onDisposeAction: AutofillContextAction.cancel,
+    child: Column(
+      children: [
+        TextField(
+          controller: _tokenController,
+          autofillHints: const [AutofillHints.oneTimeCode],
+          autocorrect: false,
+          enableSuggestions: false,
+          decoration: InputDecoration(
+            labelText: 'Код из письма',
+            prefixIcon: const Icon(Icons.key_outlined),
+            border: context.resolver.inputBorder,
+          ),
+          textInputAction: TextInputAction.next,
+          onChanged: _resetPasswordWM.setToken,
         ),
-        textInputAction: TextInputAction.next,
-        onChanged: _resetPasswordWM.setToken,
-      ),
-      const SizedBox(height: 16),
-      ValueListenableBuilder(
-        valueListenable: _obscurePasswordNotifier,
-        builder: (context, value, child) {
-          return TextField(
-            controller: _passwordController,
-            obscureText: _obscurePasswordNotifier.value,
-            decoration: InputDecoration(
-              labelText: 'Новый пароль',
-              prefixIcon: const Icon(Icons.lock_outline),
-              suffixIcon: IconButton(
-                icon: Icon(
-                  _obscurePasswordNotifier.value
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
+        const SizedBox(height: 16),
+        ValueListenableBuilder(
+          valueListenable: _obscurePasswordNotifier,
+          builder: (context, value, child) {
+            return TextField(
+              controller: _passwordController,
+              autocorrect: false,
+              enableSuggestions: false,
+              obscureText: _obscurePasswordNotifier.value,
+              decoration: InputDecoration(
+                labelText: 'Новый пароль',
+                prefixIcon: const Icon(Icons.lock_outline),
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    _obscurePasswordNotifier.value
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                  ),
+                  onPressed: _toggleObscurePassword,
                 ),
-                onPressed: _toggleObscurePassword,
+                border: context.resolver.inputBorder,
               ),
-              border: context.resolver.inputBorder,
-            ),
-            textInputAction: TextInputAction.next,
-            autofillHints: const [AutofillHints.newPassword],
-            onChanged: _resetPasswordWM.setPassword,
-          );
-        },
-      ),
-      const SizedBox(height: 16),
-      ValueListenableBuilder(
-        valueListenable: _obscurePasswordConfirmationNotifier,
-        builder: (context, value, child) {
-          return TextField(
-            controller: _passwordConfirmationController,
-            obscureText: _obscurePasswordConfirmationNotifier.value,
-            decoration: InputDecoration(
-              labelText: 'Подтверждение пароля',
-              prefixIcon: const Icon(Icons.lock_outline),
-              suffixIcon: IconButton(
-                icon: Icon(
-                  _obscurePasswordConfirmationNotifier.value
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.newPassword],
+              onChanged: _resetPasswordWM.setPassword,
+            );
+          },
+        ),
+        const SizedBox(height: 16),
+        ValueListenableBuilder(
+          valueListenable: _obscurePasswordConfirmationNotifier,
+          builder: (context, value, child) {
+            return TextField(
+              controller: _passwordConfirmationController,
+              autocorrect: false,
+              enableSuggestions: false,
+              obscureText: _obscurePasswordConfirmationNotifier.value,
+              decoration: InputDecoration(
+                labelText: 'Подтверждение пароля',
+                prefixIcon: const Icon(Icons.lock_outline),
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    _obscurePasswordConfirmationNotifier.value
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                  ),
+                  onPressed: _toggleObscurePasswordConfirmation,
                 ),
-                onPressed: _toggleObscurePasswordConfirmation,
+                border: context.resolver.inputBorder,
               ),
-              border: context.resolver.inputBorder,
-            ),
-            textInputAction: TextInputAction.done,
-            autofillHints: const [AutofillHints.newPassword],
-            onChanged: _resetPasswordWM.setPasswordConfirmation,
-            onSubmitted: (_) => _onDone(),
-          );
-        },
-      ),
-    ],
+              textInputAction: TextInputAction.done,
+              autofillHints: const [AutofillHints.newPassword],
+              onChanged: _resetPasswordWM.setPasswordConfirmation,
+              onSubmitted: (_) => _onDone(),
+            );
+          },
+        ),
+      ],
+    ),
   );
 
   void _toggleObscurePassword() {

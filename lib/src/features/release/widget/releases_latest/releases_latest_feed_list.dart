@@ -26,13 +26,7 @@ class _ReleasesLatestFeedListState extends State<ReleasesLatestFeedList> {
       listen: false,
     );
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) {
-        return;
-      }
-
-      _releasesLatestWM.read();
-    });
+    _releasesLatestWM.read();
   }
 
   @override
@@ -42,8 +36,9 @@ class _ReleasesLatestFeedListState extends State<ReleasesLatestFeedList> {
     onTap: _releasesLatestWM.openAll,
     child: ReleasesLatestStateBuilder(
       builder: (context, state, _) => AnimateSwitchLayout(
-        child: state.maybeMap<Widget>(
-          orElse: () => const ProgressLayout(),
+        child: state.map<Widget>(
+          idle: (_) => const ProgressLayout(),
+          progress: (_) => const ProgressLayout(),
           success: (success) => _SuccessLayout(success.releases),
           error: (_) => ErrorLayout(onTap: _releasesLatestWM.read),
         ),
@@ -58,34 +53,25 @@ class _SuccessLayout extends StatelessWidget {
   const _SuccessLayout(this.animeReleases);
 
   @override
-  Widget build(BuildContext context) => _HorizontalListLayout(
-    itemBuilder: (context, index) {
-      final value = animeReleases.releases[index];
-      return ReleaseGridItem(key: ValueKey(value.id), animeRelease: value);
-    },
-    itemCount: animeReleases.releases.length,
-  );
-}
+  Widget build(BuildContext context) {
+    if (animeReleases.releases.isEmpty) {
+      return const Center(child: Text('Новых эпизодов пока нет'));
+    }
 
-class _HorizontalListLayout extends StatelessWidget {
-  final NullableIndexedWidgetBuilder itemBuilder;
-  final int itemCount;
-
-  const _HorizontalListLayout({
-    required this.itemBuilder,
-    required this.itemCount,
-  });
-
-  @override
-  Widget build(BuildContext context) => ListView.separated(
-    scrollDirection: Axis.horizontal,
-    padding: context.spacingH,
-    itemCount: itemCount,
-    itemBuilder: (context, index) {
-      final child = itemBuilder(context, index);
-      return SizedBox(width: 180, child: child);
-    },
-    separatorBuilder: (context, index) =>
-        const SizedBox(width: FeedCategoryItem.hPadding),
-  );
+    return ListView.separated(
+      scrollDirection: Axis.horizontal,
+      padding: context.spacingH,
+      itemCount: animeReleases.releases.length,
+      itemBuilder: (context, index) {
+        final value = animeReleases.releases.elementAtOrNull(index);
+        if (value == null) return null;
+        return SizedBox(
+          width: 180,
+          child: ReleaseGridItem(key: ValueKey(value.id), animeRelease: value),
+        );
+      },
+      separatorBuilder: (context, index) =>
+          const SizedBox(width: FeedCategoryItem.hPadding),
+    );
+  }
 }

@@ -1,8 +1,12 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/features/settings/data/data.dart';
+import 'package:aniliberty_multiplatform/src/features/settings/data/promotions_setting.dart';
+import 'package:aniliberty_multiplatform/src/features/settings/data/quick_actions_setting.dart';
 import 'package:aniliberty_multiplatform/src/features/settings/domain/domain.dart';
 import 'package:aniliberty_multiplatform/src/features/settings/router/router.dart';
 import 'package:aniliberty_multiplatform/src/features/settings/widget/widget.dart';
+import 'package:aniliberty_multiplatform/src/features/video_player/data/datasource/playback_setting.dart';
+import 'package:aniliberty_multiplatform/src/features/video_player/domain/entity/playback_preferences.dart';
 import 'package:meta/meta.dart';
 import 'package:yx_navigation/yx_navigation.dart';
 import 'package:yx_scope/yx_scope.dart';
@@ -33,6 +37,10 @@ final class SettingsContainerInputScope {
 /// Interface for output scope of Settings Container
 /// {@endtemplate}
 abstract interface class SettingsContainerOutputScope {
+  PlaybackSettingsSM get playbackSM;
+  SettingValueSM<Set<QuickAction>> get quickActionsSM;
+  SettingValueSM<bool?> get promotionsSM;
+
   /// Setting theme mode state manager
   abstract final SettingThemeSM themeModeSM;
 
@@ -59,6 +67,39 @@ class SettingsContainerScope
     extends DataScopeContainer<SettingsContainerInputScope>
     implements SettingsContainerOutputScope {
   @override
+  PlaybackSettingsSM get playbackSM => _playbackSM.get;
+
+  late final _playbackSM = rawAsyncDep(
+    () => PlaybackSettingsSM(
+      useCase: PlaybackSetting(data.appDatabase.playbackSettings),
+    ),
+    init: (value) => value.init(),
+    dispose: (value) => value.close(),
+  );
+
+  @override
+  SettingValueSM<Set<QuickAction>> get quickActionsSM => _quickActionsSM.get;
+
+  late final _quickActionsSM = rawAsyncDep(
+    () => SettingValueSM<Set<QuickAction>>(
+      useCase: QuickActionsSetting(data.appDatabase.quickActions),
+    ),
+    init: (value) => value.init(),
+    dispose: (value) => value.close(),
+  );
+
+  @override
+  SettingValueSM<bool?> get promotionsSM => _promotionsSM.get;
+
+  late final _promotionsSM = rawAsyncDep(
+    () => SettingValueSM<bool?>(
+      useCase: PromotionsSetting(data.appDatabase.showPromotions),
+    ),
+    init: (value) => value.init(),
+    dispose: (value) => value.close(),
+  );
+
+  @override
   SettingThemeSM get themeModeSM => _themeModeSM.get;
 
   @override
@@ -80,6 +121,9 @@ class SettingsContainerScope
   @override
   List<Set<AsyncDep<Object?>>> get initializeQueue => [
     {
+      _quickActionsSM,
+      _promotionsSM,
+      _playbackSM,
       _themeModeSM,
       _languageSM,
       _videoQualitySM,

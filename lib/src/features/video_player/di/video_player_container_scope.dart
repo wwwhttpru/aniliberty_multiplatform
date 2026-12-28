@@ -1,4 +1,7 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
+import 'package:aniliberty_multiplatform/src/features/history/domain/playback_history.dart';
+import 'package:aniliberty_multiplatform/src/features/queue/domain/episode_queue.dart';
+import 'package:aniliberty_multiplatform/src/features/queue/domain/queue_playback.dart';
 import 'package:aniliberty_multiplatform/src/features/settings/settings.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/data/data.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/di/episode_container_scope.dart';
@@ -14,15 +17,20 @@ abstract interface class VideoPlayerContainerOutputScope {
   ///
 
   abstract final IVideoPlayerNavigationInteractor navigationInteractor;
+  abstract final EpisodeQueue episodeQueue;
 }
 
 @immutable
 class VideoPlayerContainerInputScope {
+  final IPlaybackHistoryFactory historyFactory;
+  final IKeyValueDB<String> queueStorage;
+
   /// Сеть
   final AppNetwork appNetwork;
 
   /// Settings repository
   final SettingVideoQualitySM videoQualitySM;
+  final PlaybackSettingsSM playbackSM;
 
   /// Требуется для создания NavigationController
   final ModuleNavigationContainer navigationContainer;
@@ -32,7 +40,10 @@ class VideoPlayerContainerInputScope {
 
   const VideoPlayerContainerInputScope({
     required this.appNetwork,
+    required this.historyFactory,
+    required this.queueStorage,
     required this.videoQualitySM,
+    required this.playbackSM,
     required this.navigationContainer,
     required this.routeResolver,
   });
@@ -46,13 +57,31 @@ class VideoPlayerContainerScope
       _navigationInteractor.get;
 
   @override
+  EpisodeQueue get episodeQueue => _episodeQueue.get;
+
+  @override
   List<Set<AsyncDep<Object?>>> get initializeQueue => [
-    {_controller, _episodeNodeSource},
+    {_controller, _fullScreenService, _episodeQueue},
+    {_episodeNodeSource},
     {_episodeContainerSM},
     {_navigationModule},
   ];
 
   VideoPlayerContainerScope({required super.data});
+
+  late final _preferences = dep(() => PlaybackPreferences(data.playbackSM));
+
+  late final _episodeQueue = rawAsyncDep(
+    () => EpisodeQueue(data.queueStorage),
+    init: (value) => value.load(),
+    dispose: (value) => value.close(),
+  );
+
+  late final _fullScreenService = rawAsyncDep(
+    createFullScreenService,
+    init: (value) => value.init(),
+    dispose: (value) => value.dispose(),
+  );
 
   late final _remoteDB = dep<IVideoPlayerRemoteDB>(
     () => VideoPlayerRemoteDB(appNetwork: data.appNetwork),
@@ -118,14 +147,23 @@ class VideoPlayerContainerScope
 
   @protected
   @override
-  EpisodeContainerInputScope create(
-    String episodeId,
-  ) => EpisodeContainerInputScope(
-    appNetwork: data.appNetwork,
-    repository: _repository.get,
-    episodeId: episodeId,
-    navigationInteractor: _navigationInteractor.get,
-  );
+  EpisodeContainerInputScope create(String episodeId, {required bool queued}) =>
+      EpisodeContainerInputScope(
+        queuePlayback: queued && episodeQueue.items.isNotEmpty
+            ? QueuePlayback(
+                queue: episodeQueue,
+                activeId: episodeId,
+                select: navigationInteractor.openQueueEpisode,
+                onEnd: () => navigationInteractor.closeVideoPlayer(episodeId),
+              )
+            : null,
+        fullScreenService: _fullScreenService.get,
+        repository: _repository.get,
+        episodeId: episodeId,
+        history: data.historyFactory.create(),
+        preferences: _preferences.get,
+        navigationInteractor: _navigationInteractor.get,
+      );
 }
 
 class VideoPlayerContainerHolder

@@ -3,6 +3,9 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'title_release.freezed.dart';
 
+/// Playback restrictions returned by the release API.
+enum PlaybackRestriction { geography, copyright }
+
 /// Represents a title release with its metadata and episodes.
 ///
 /// A title release contains information about an anime title including
@@ -19,6 +22,9 @@ abstract class TitleRelease with _$TitleRelease {
 
     /// List of episodes available for this title
     required List<Episode> episodes,
+
+    /// A restricted release must never initialize a media session.
+    PlaybackRestriction? restriction,
   }) = _TitleRelease;
 }
 
@@ -33,7 +39,7 @@ abstract class TitleName with _$TitleName {
     required String ru,
 
     /// English title name
-    required String en,
+    required String? en,
 
     /// Alternative title name
     required String? alternative,

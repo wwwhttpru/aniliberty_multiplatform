@@ -1,3 +1,4 @@
+import 'package:aniliberty_multiplatform/src/features/queue/domain/queue_playback.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/domain/entity/episode.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/domain/entity/title_release.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/domain/repository/video_player_repository.dart';
@@ -13,6 +14,7 @@ import 'package:yx_state/yx_state.dart';
 class TitleEpisodeSM extends StateManager<TitleEpisodeState> {
   /// Episode identifier to load
   final String _episodeId;
+  final QueuePlayback? queuePlayback;
 
   /// Repository for fetching title release data
   final IVideoPlayerRepository _repository;
@@ -20,6 +22,7 @@ class TitleEpisodeSM extends StateManager<TitleEpisodeState> {
   TitleEpisodeSM({
     required this._episodeId,
     required this._repository,
+    this.queuePlayback,
   }) : super(const TitleEpisodeState.idle());
 
   /// Loads the title release and selects the episode.
@@ -27,30 +30,35 @@ class TitleEpisodeSM extends StateManager<TitleEpisodeState> {
   /// Fetches the title release data from the repository using the episode ID,
   /// finds the specific episode in the release, and updates the state accordingly.
   /// Handles loading, success, and error states.
-  void read() {
-    handle(
-      (emit) async {
-        emit(const TitleEpisodeState.progress());
-        try {
-          final release = await _repository.readTitleReleaseByIdFromNetwork(
-            _episodeId,
-          );
-          final episode = _getEpisodeById(release, _episodeId);
-
-          emit(
-            TitleEpisodeState.success(
-              titleRelease: release,
-              selectedEpisode: episode,
-            ),
-          );
-        } on Object catch (error, sk) {
-          emit(const TitleEpisodeState.error());
-          addError(error, sk);
+  Future<void> read() => handle(
+    (emit) async {
+      emit(const TitleEpisodeState.progress());
+      try {
+        final release = await _repository.loadReleaseForEpisode(
+          _episodeId,
+        );
+        if (release.restriction case final restriction?) {
+          emit(TitleEpisodeState.restricted(reason: restriction));
+          return;
         }
-      },
-      identifier: 'read',
-    );
-  }
+        final episode = _getEpisodeById(release, _episodeId);
+
+        emit(
+          TitleEpisodeState.success(
+            titleRelease: release,
+            selectedEpisode: episode,
+          ),
+        );
+      } on MissingEpisode {
+        emit(const TitleEpisodeState.error());
+        queuePlayback?.skipMissing();
+      } on Object catch (error, sk) {
+        emit(const TitleEpisodeState.error());
+        addError(error, sk);
+      }
+    },
+    identifier: 'read',
+  );
 
   /// Finds an episode by its ID in the title release.
   ///

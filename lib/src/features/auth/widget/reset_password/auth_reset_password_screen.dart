@@ -4,6 +4,8 @@ import 'package:aniliberty_multiplatform/src/features/auth/widget/common/auth_sc
 import 'package:aniliberty_multiplatform/src/features/auth/widget/consumer/reset_password_state_consumer.dart';
 import 'package:aniliberty_multiplatform/src/features/auth/widget/reset_password/component/component.dart';
 import 'package:aniliberty_multiplatform/src/features/auth/widget/scope/auth_reset_password_scope.dart';
+import 'package:aniliberty_multiplatform/src/features/auth/widget/scope/auth_scope.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Reset password screen for password reset
@@ -49,11 +51,14 @@ class _ResetPasswordForm extends StatelessWidget {
         ResetPasswordTextFields(),
         SizedBox(height: 24),
         ResetPasswordButton(),
+        SizedBox(height: 8),
+        _ResendButton(),
       ],
     ),
   );
 
   void _onSuccess(BuildContext context) {
+    TextInput.finishAutofillContext();
     final theme = Theme.of(context);
     final snackBar = SnackBar(
       content: Text(
@@ -93,4 +98,21 @@ class _ResetPasswordForm extends StatelessWidget {
       ..hideCurrentSnackBar()
       ..showSnackBar(snackBar);
   }
+}
+
+class _ResendButton extends StatelessWidget {
+  const _ResendButton();
+
+  @override
+  Widget build(BuildContext context) => ResetPasswordStateBuilder(
+    builder: (context, state, _) => TextButton(
+      onPressed: state.isProgress
+          ? null
+          : () => AuthScope.containerOf(
+              context,
+              listen: false,
+            ).navigationInteractor.openForgetPassword(),
+      child: const Text('Запросить новое письмо'),
+    ),
+  );
 }

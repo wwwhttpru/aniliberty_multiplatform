@@ -1,7 +1,9 @@
+import 'package:aniliberty_multiplatform/src/common/site_page.dart';
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/features/genres/di/di.dart';
 import 'package:aniliberty_multiplatform/src/features/genres/router/genres_route.dart';
 import 'package:aniliberty_multiplatform/src/features/genres/widget/widget.dart';
+import 'package:flutter/foundation.dart';
 import 'package:yx_navigation/yx_navigation.dart';
 import 'package:yx_navigation_flutter/yx_navigation_flutter.dart';
 
@@ -34,14 +36,17 @@ class GenresNavigationModule implements NavigationModule {
         builder: (context, routeNode) {
           final value = _route.getGenreIdFromMap(routeNode.arguments);
 
-          if (value == null) {
-            throw ArgumentError.value(value, 'GenreId');
+          if (value == null || value <= 0) {
+            return const GenresScreen();
           }
 
+          final firstPage = sitePage(routeNode.arguments);
           return GenreReleasesScope(
+            key: ValueKey((value, firstPage)),
+            firstPage: firstPage,
             holderFactory: _genreReleasesHolderFactory,
             genreId: value,
-            child: const GenreReleasesScreen(),
+            child: GenreReleasesScreen(genreId: value),
           );
         },
       ),

@@ -1,6 +1,8 @@
 import 'package:aniliberty_multiplatform/src/features/search/search.dart';
+import 'package:aniliberty_multiplatform/src/features/settings/settings.dart';
 import 'package:aniliberty_multiplatform/src/features/tab_bar/widget/screen/tab_bar_animations.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:yx_state_flutter/yx_state_flutter.dart';
 
 class DisappearingSearchButton extends StatefulWidget {
   final Animation<double> animation;
@@ -31,16 +33,23 @@ class _DisappearingSearchButtonState extends State<DisappearingSearchButton> {
   }
 
   @override
-  Widget build(BuildContext context) => ScaleTransition(
-    scale: _scaleAnimation,
-    child: FloatingActionButton(
-      heroTag: null,
-      onPressed: () => _onTap(context),
-      child: const Icon(Icons.search),
-      tooltip: 'Поиск',
-      elevation: widget.isRail ? 0 : null,
-    ),
-  );
+  Widget build(BuildContext context) =>
+      StateBuilder<SettingValueState<Set<QuickAction>>>(
+        stateReadable: SettingsScope.containerOf(context).quickActionsSM,
+        builder: (context, state, _) =>
+            !state.value.contains(QuickAction.search)
+            ? const SizedBox.shrink()
+            : ScaleTransition(
+                scale: _scaleAnimation,
+                child: FloatingActionButton(
+                  heroTag: null,
+                  onPressed: () => _onTap(context),
+                  child: const Icon(Icons.search),
+                  tooltip: 'Поиск',
+                  elevation: widget.isRail ? 0 : null,
+                ),
+              ),
+      );
 
   void _onTap(BuildContext context) {
     final wm = SearchScope.animeSearchWMOf(

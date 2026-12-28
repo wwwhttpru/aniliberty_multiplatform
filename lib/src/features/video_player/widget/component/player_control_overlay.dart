@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:aniliberty_multiplatform/src/core/core.dart';
-import 'package:aniliberty_multiplatform/src/features/video_player/domain/state_manager/video_player_sm.dart';
+import 'package:aniliberty_multiplatform/src/features/together/widget/party_screen.dart';
+import 'package:aniliberty_multiplatform/src/features/video_player/domain/entity/playback_preferences.dart';
+import 'package:aniliberty_multiplatform/src/features/video_player/domain/entity/playback_session.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/widget/component/episode_name_tile.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/widget/component/episodes_button.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/widget/component/exit_button.dart';
@@ -16,6 +20,7 @@ import 'package:aniliberty_multiplatform/src/features/video_player/widget/consum
 import 'package:aniliberty_multiplatform/src/features/video_player/widget/scope/scope.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/widget/settings/settings.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:yx_state_flutter/yx_state_flutter.dart';
 
 class PlayerControlOverlay extends StatelessWidget {
   final Widget child;
@@ -26,37 +31,58 @@ class PlayerControlOverlay extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => HideControlOverlay(
-    child: child,
-    additionalControls: [
-      Positioned(
-        child: const Row(
-          spacing: 4,
+  Widget build(BuildContext context) => StateSelector(
+    stateReadable: PlayerEpisodeScope.containerOf(context).preferences.settings,
+    selector: (state) => state.value[PlaybackOption.tvMode],
+    builder: (context, tvMode, _) => _buildOverlay(context, tvMode: tvMode),
+  );
+
+  Widget _buildOverlay(BuildContext context, {required bool tvMode}) {
+    final overlay = HideControlOverlay(
+      tvMode: tvMode,
+      child: ExcludeFocus(excluding: tvMode, child: child),
+      additionalControls: [
+        Positioned(
+          left: context.spacingHOrSa.left,
+          child: const Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 4,
+            children: [
+              SkipButton(),
+              NextEpisodeButton(),
+            ],
+          ),
+          right: _safeRightPadding(context),
+          // Leave room for the bottom controls, timeline and episode title.
+          bottom: 160 + _safeBottomPadding(context),
+        ),
+        const _ProgressIndicator(),
+      ],
+      controls: SafeArea(
+        minimum: context.spacingAll,
+        child: Stack(
           children: [
-            SkipButton(),
-            NextEpisodeButton(),
+            const _CloseButton(),
+            _BottomLayout(tvMode: tvMode),
+            _ProgressSlider(tvMode: tvMode),
           ],
         ),
-        right: _safeRightPadding(context),
-        // 48 - slider padding
-        // 48 - slider height
-        // * - bottom padding
-        // 8 - padding between slider and skip button
-        bottom: 48 + 48 + _safeBottomPadding(context) + 8,
       ),
-      const _ProgressIndicator(),
-    ],
-    controls: SafeArea(
-      minimum: context.spacingAll,
-      child: const Stack(
-        children: [
-          _CloseButton(),
-          _BottomLayout(),
-          _ProgressSlider(),
-        ],
+    );
+    if (!tvMode) return overlay;
+    return FocusTraversalGroup(
+      child: IconButtonTheme(
+        data: IconButtonThemeData(
+          style: IconButton.styleFrom(
+            minimumSize: const Size.square(64),
+            iconSize: 36,
+            focusColor: Theme.of(context).colorScheme.primaryContainer,
+          ),
+        ),
+        child: overlay,
       ),
-    ),
-  );
+    );
+  }
 
   /// Calculate the safe right padding by taking
   /// into account the safe area and the resolver padding.
@@ -94,6 +120,11 @@ class _CloseButton extends StatelessWidget {
             },
           ),
         ),
+        TitleEpisodeStateSelector(
+          selector: (state) => state.episodeOrNull?.uuid,
+          builder: (_, id, _) =>
+              id == null ? const SizedBox.shrink() : PartyButton(episodeId: id),
+        ),
       ],
     ),
   );
@@ -114,7 +145,8 @@ class _ProgressIndicator extends StatelessWidget {
 }
 
 class _PlayPauseButton extends StatelessWidget {
-  const _PlayPauseButton();
+  final bool tvMode;
+  const _PlayPauseButton({required this.tvMode});
 
   @override
   Widget build(BuildContext context) => VideoPlayerInfoStateBuilder(
@@ -122,6 +154,7 @@ class _PlayPauseButton extends StatelessWidget {
         prev.isPlaying != next.isPlaying ||
         prev.isBuffering != next.isBuffering,
     builder: (context, state, _) => PlayPauseButton(
+      tvMode: tvMode,
       onTap: () => _onTap(context),
       state: _onState(state),
     ),
@@ -133,7 +166,7 @@ class _PlayPauseButton extends StatelessWidget {
       listen: false,
     );
 
-    return control.playOrPause().ignore();
+    unawaited(control.playOrPause());
   }
 
   PlayPauseButtonState _onState(VideoPlayerState state) {
@@ -165,7 +198,7 @@ class _SeekNext extends StatelessWidget {
       context,
       listen: false,
     );
-    return control.seekNext().ignore();
+    unawaited(control.seekNext());
   }
 }
 
@@ -187,35 +220,39 @@ class _SeekPrev extends StatelessWidget {
       context,
       listen: false,
     );
-    return control.seekPrev().ignore();
+    unawaited(control.seekPrev());
   }
 }
 
 class _BottomLayout extends StatelessWidget {
-  const _BottomLayout();
+  final bool tvMode;
+  const _BottomLayout({required this.tvMode});
 
   @override
-  Widget build(BuildContext context) => const Align(
+  Widget build(BuildContext context) => Align(
     alignment: AlignmentDirectional.bottomCenter,
     child: Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        EpisodesButton(),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            _SeekPrev(),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 12),
-              child: _PlayPauseButton(),
+        const EpisodesButton(),
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const _SeekPrev(),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: _PlayPauseButton(tvMode: tvMode),
+                ),
+                const _SeekNext(),
+              ],
             ),
-            _SeekNext(),
-          ],
+          ),
         ),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [SettingsButton(), FullScreenButton()],
-        ),
+        const SettingsButton(),
+        const FullScreenButton(),
       ],
     ),
   );
@@ -258,14 +295,15 @@ class _VideoDuration extends StatelessWidget {
 }
 
 class _ProgressSlider extends StatelessWidget {
-  const _ProgressSlider();
+  final bool tvMode;
+  const _ProgressSlider({required this.tvMode});
 
   @override
-  Widget build(BuildContext context) => const Positioned(
+  Widget build(BuildContext context) => Positioned(
     left: 0,
     right: 0,
-    bottom: 48,
-    child: Column(
+    bottom: tvMode ? 68 : 48,
+    child: const Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       spacing: 12,

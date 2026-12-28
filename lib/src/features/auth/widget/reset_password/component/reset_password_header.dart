@@ -20,7 +20,7 @@ class ResetPasswordHeader extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          'Введите токен из письма и новый пароль',
+          'Введите код из письма и новый пароль',
           style: theme.textTheme.bodyMedium?.copyWith(
             color: colorScheme.onSurfaceVariant,
           ),

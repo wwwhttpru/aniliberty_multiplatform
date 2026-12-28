@@ -42,35 +42,24 @@ class SearchScope extends StatelessWidget {
         holder: AppScope.containerOf(context).searchContainerHolder,
         child: ScopeBuilder<SearchContainerOutputScope>.withPlaceholder(
           placeholder: const ProgressLayout(),
-          builder: (context, scope) => _Shortcuts(child: child),
+          builder: (context, scope) => CallbackShortcuts(
+            bindings: {const SearchActivator(): scope.animeSearchWM.open},
+            child: child,
+          ),
         ),
       );
 }
 
-class _Shortcuts extends StatelessWidget {
-  final Widget child;
-
-  const _Shortcuts({required this.child});
+/// The global slash shortcut must leave text input and key repeat alone.
+class SearchActivator extends SingleActivator {
+  const SearchActivator()
+    : super(LogicalKeyboardKey.slash, includeRepeats: false);
 
   @override
-  Widget build(BuildContext context) => Shortcuts(
-    shortcuts: {
-      const SingleActivator(LogicalKeyboardKey.slash): VoidCallbackIntent(() {
-        onTap(context);
-      }),
-    },
-    child: child,
-  );
-
-  void onTap(BuildContext context) {
-    if (!context.mounted) {
-      return;
-    }
-    final wm = SearchScope.animeSearchWMOf(
-      context,
-      listen: false,
-    );
-
-    return wm.open();
+  bool accepts(KeyEvent event, HardwareKeyboard state) {
+    if (!super.accepts(event, state)) return false;
+    final context = FocusManager.instance.primaryFocus?.context;
+    return context?.widget is! EditableText &&
+        context?.findAncestorWidgetOfExactType<EditableText>() == null;
   }
 }

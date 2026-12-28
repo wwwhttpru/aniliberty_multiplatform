@@ -19,7 +19,17 @@ class _LogOutTile extends StatelessWidget {
   const _LogOutTile();
 
   @override
-  Widget build(BuildContext context) => LogOutStateBuilder(
+  Widget build(BuildContext context) => LogOutStateConsumer(
+    listenWhen: (_, state) => state.isError,
+    listener: (context, _) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Не удалось выйти из аккаунта. Повторите попытку.'),
+          ),
+        );
+    },
     builder: (context, state, child) => ListTile(
       iconColor: Theme.of(context).colorScheme.error,
       textColor: Theme.of(context).colorScheme.error,

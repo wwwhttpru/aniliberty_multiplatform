@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:aniliberty_multiplatform/src/features/genres/domain/domain.dart';
 import 'package:meta/meta.dart';
 
@@ -6,7 +8,7 @@ import 'package:meta/meta.dart';
 /// {@endtemplate}
 abstract interface class IGenreReleasesWM {
   /// Called when the list is scrolled to load more data.
-  void onScrollList();
+  void onScrollList({bool previous = false});
 }
 
 /// {@macro genre_releases_wm}
@@ -23,11 +25,11 @@ class GenreReleasesWM implements IGenreReleasesWM {
   });
 
   @override
-  void onScrollList() {
+  void onScrollList({bool previous = false}) {
     if (_genreReleasesSM.state.isProgress) {
       return;
     }
 
-    _genreReleasesSM.onPagination();
+    unawaited(_genreReleasesSM.onPagination(previous: previous));
   }
 }

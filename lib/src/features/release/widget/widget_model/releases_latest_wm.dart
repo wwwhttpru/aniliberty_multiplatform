@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:aniliberty_multiplatform/src/features/release/domain/domain.dart';
 import 'package:meta/meta.dart';
 
@@ -26,7 +28,7 @@ class ReleasesLatestWM implements IReleasesLatestWM {
       return;
     }
 
-    _releasesSM.readLatest(6);
+    unawaited(_releasesSM.readLatest(6));
   }
 
   @override

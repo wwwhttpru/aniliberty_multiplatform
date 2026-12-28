@@ -51,16 +51,16 @@ class EpisodeContainerSM extends StateManager<EpisodeContainerState> {
   ///
   /// Cancels subscriptions and cleans up all resources.
   @override
-  Future<void> close() {
+  Future<void> close() async {
     assert(
       _onEpisodeNodeSub != null,
       'onEpisodeNodeSub must not be null',
     );
 
-    _onEpisodeNodeSub?.cancel();
+    await _onEpisodeNodeSub?.cancel();
     _onEpisodeNodeSub = null;
 
-    _clear();
+    await _clear();
     return super.close();
   }
 
@@ -68,7 +68,7 @@ class EpisodeContainerSM extends StateManager<EpisodeContainerState> {
   ///
   /// Creates containers for new episodes and disposes containers for removed episodes.
   /// Updates the state with the new set of episode containers.
-  void _onEpisodeNode(EpisodeNode episodeNode) => handle(
+  Future<void> _onEpisodeNode(EpisodeNode episodeNode) => handle(
     (emit) async {
       final current = state.keys.toSet();
       final aliasOrIds = episodeNode.keys.toSet();
@@ -80,9 +80,19 @@ class EpisodeContainerSM extends StateManager<EpisodeContainerState> {
       // Create new state
       final newState = Map<String, EpisodeContainerOutputScope>.from(state);
 
+      // Replacing an episode must not exit fullscreen during autoplay.
+      if (episodeNode.isEmpty && current.isNotEmpty) {
+        try {
+          await newState.values.firstOrNull?.fullScreenService.restoreWindow();
+        } on Object catch (error, stackTrace) {
+          addError(error, stackTrace, 'restoreWindow');
+        }
+      }
+
       // Remove old containers
       for (final key in needToRemove) {
-        await _holders[key]?.drop();
+        newState[key]?.saveProgress();
+        await _holders.remove(key)?.drop();
         newState.remove(key);
       }
 
@@ -114,7 +124,7 @@ class EpisodeContainerSM extends StateManager<EpisodeContainerState> {
   );
 
   /// Clears all episode containers and resets state to empty.
-  void _clear() => handle(
+  Future<void> _clear() => handle(
     (emit) async {
       for (final holder in _holders.values) {
         await holder.drop();

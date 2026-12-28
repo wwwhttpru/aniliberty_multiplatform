@@ -34,7 +34,7 @@ class AuthGuard implements RouteNodeGuard {
       return const GuardResult.next();
     }
 
-    final notAllowedRoutes = _authRoute.unauthenticatedRoutes;
+    final notAllowedRoutes = _authRoute.guestOnlyRoutes;
     final routeNode = target.find(
       (routeNode) => notAllowedRoutes.contains(routeNode.route),
     );

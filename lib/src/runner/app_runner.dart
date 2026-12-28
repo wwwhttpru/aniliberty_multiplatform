@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/features/features.dart';
+import 'package:aniliberty_multiplatform/src/features/video_player/data/datasource/desktop_playback.dart';
 import 'package:flutter/widgets.dart';
 
 /// {@template app_runner}
@@ -29,6 +30,17 @@ class AppRunner {
       // setup error handling
       FlutterError.onError = _logFlutterError;
       binding.platformDispatcher.onError = _logPlatformDispatcherError;
+
+      try {
+        await initializeDesktopPlayback();
+      } on Object catch (error, stackTrace) {
+        // Missing desktop codecs must not prevent browsing the catalogue.
+        _logger.error(
+          'Desktop playback unavailable',
+          error: error,
+          stackTrace: stackTrace,
+        );
+      }
 
       // create input scope and create container
       final input = AppContainerInputScope(logger: _logger);

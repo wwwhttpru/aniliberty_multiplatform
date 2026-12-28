@@ -1,5 +1,6 @@
 import 'package:aniliberty_multiplatform/src/datasource_v2/datasource_v2.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/domain/domain.dart';
+import 'package:collection/collection.dart';
 
 /// Converter class for transforming data models from the API layer
 /// to domain models used in the video player feature.
@@ -13,7 +14,7 @@ class PlayerConverter {
   /// Converts an [AnimeReleaseModel] from the API to a [TitleRelease] domain model.
   ///
   /// Extracts the release alias as UUID, creates a [TitleName] from the release name
-  /// (with fallback to '<unknown>' for English name if missing), and converts
+  /// and converts
   /// all episodes using [episodeFromReleaseEpisodeModel].
   ///
   /// [release] - The anime release model from the API.
@@ -22,15 +23,32 @@ class PlayerConverter {
     final uuid = release.alias;
     final name = TitleName(
       ru: release.name.main,
-      en: release.name.english ?? '<unknown>',
+      en: release.name.english,
       alternative: release.name.alternative,
     );
-    final episodes = release.episodes?.map(episodeFromReleaseEpisodeModel);
+    final restriction = _restriction(release);
+    final episodes = restriction == null
+        ? release.episodes?.sortedBy<num>((item) => item.sortOrder)
+        : null;
     return TitleRelease(
       uuid: uuid,
       name: name,
-      episodes: episodes?.toList(growable: false) ?? const [],
+      restriction: restriction,
+      episodes: [
+        if (episodes != null)
+          for (final episode in episodes)
+            episodeFromReleaseEpisodeModel(
+              episode,
+              externalPlayer: release.externalPlayer,
+            ),
+      ],
     );
+  }
+
+  PlaybackRestriction? _restriction(AnimeReleaseModel release) {
+    if (release.isBlockedByCopyrights) return PlaybackRestriction.copyright;
+    if (release.isBlockedByGeo) return PlaybackRestriction.geography;
+    return null;
   }
 
   /// Converts an [AnimeReleaseEpisodeModel] from the API to an [Episode] domain model.
@@ -41,7 +59,10 @@ class PlayerConverter {
   ///
   /// [value] - The episode model from the API.
   /// Returns an [Episode] domain model.
-  Episode episodeFromReleaseEpisodeModel(AnimeReleaseEpisodeModel value) {
+  Episode episodeFromReleaseEpisodeModel(
+    AnimeReleaseEpisodeModel value, {
+    String? externalPlayer,
+  }) {
     // Create HLS streaming URLs for different quality levels
     final hls = PlayerHls(
       sd: value.hls480,
@@ -67,13 +88,49 @@ class PlayerConverter {
     }
 
     return Episode(
-      name: value.name ?? value.ordinal.toString(),
+      name: value.name ?? formatOrdinal(value.ordinal),
       uuid: value.id,
       episode: value.ordinal,
       hls: hls,
       opening: opening,
       ending: ending,
       preview: value.preview.src,
+      alternatives: _alternatives(value, externalPlayer),
     );
+  }
+
+  static final _videoId = RegExp(r'^[A-Za-z0-9_-]+$');
+
+  // Match the source choices of the website player. Never expose a stream
+  // URL as an alternate player or derive one from a restricted release.
+  List<AlternativePlayer> _alternatives(
+    AnimeReleaseEpisodeModel episode,
+    String? externalPlayer,
+  ) {
+    final external = externalPlayer == null
+        ? null
+        : Uri.tryParse(externalPlayer);
+    final youtube = episode.youtubeId;
+    final rutube = episode.rutubeId;
+    return [
+      if (rutube != null && _videoId.hasMatch(rutube))
+        (
+          origin: PlayerOrigin.rutube,
+          destination: Uri.https('rutube.ru', '/video/$rutube/'),
+        ),
+      if (youtube != null && _videoId.hasMatch(youtube))
+        (
+          origin: PlayerOrigin.youtube,
+          destination: Uri.https('www.youtube.com', '/watch', {'v': youtube}),
+        ),
+      if (external != null &&
+          external.host.isNotEmpty &&
+          external.userInfo.isEmpty &&
+          (external.scheme.isEmpty || external.isScheme('https')))
+        (
+          origin: PlayerOrigin.external,
+          destination: external.replace(scheme: 'https'),
+        ),
+    ];
   }
 }

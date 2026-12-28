@@ -2,6 +2,7 @@ import 'package:aniliberty_multiplatform/src/core/config/config.dart';
 import 'package:aniliberty_multiplatform/src/core/network/network.dart';
 import 'package:aniliberty_multiplatform/src/core/widget/component/component.dart';
 import 'package:aniliberty_multiplatform/src/features/app/di/di.dart';
+import 'package:aniliberty_multiplatform/src/features/queue/widget/queue_scope.dart';
 import 'package:flutter/widgets.dart';
 import 'package:yx_scope_flutter/yx_scope_flutter.dart';
 
@@ -48,7 +49,15 @@ class AppScope extends StatelessWidget {
     child: ScopeBuilder<AppContainerOutputScope>.withPlaceholder(
       holder: appContainerHolder,
       placeholder: const ProgressLayout(),
-      builder: (context, scope) => child,
+      builder: (context, scope) {
+        final player = scope.videoPlayerContainerHolder.scope;
+        if (player == null) return child;
+        return QueueScope(
+          queue: player.episodeQueue,
+          onPlay: player.navigationInteractor.openQueueEpisode,
+          child: child,
+        );
+      },
     ),
   );
 }

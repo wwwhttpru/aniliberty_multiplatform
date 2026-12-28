@@ -18,10 +18,8 @@ class GenresRoute {
   /// Get genre ID from map.
   int? getGenreIdFromMap(Map<String, String> map) {
     final value = map[genreId];
-    return switch (value) {
-      null => null,
-      final value => int.tryParse(value),
-    };
+    if (value == null || !RegExp(r'^[1-9][0-9]*$').hasMatch(value)) return null;
+    return int.tryParse(value);
   }
 
   const GenresRoute();

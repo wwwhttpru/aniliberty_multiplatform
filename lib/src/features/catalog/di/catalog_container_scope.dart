@@ -157,8 +157,8 @@ class CatalogContainerScope
       catalogNavigationInteractor: _navigationInteractor.get,
       releasesNavigationInteractor: data.releasesNavigationInteractor,
     ),
-    init: (value) => value.initialize(),
-    dispose: (value) => value.close(),
+    init: (value) => value.init(),
+    dispose: (value) => value.dispose(),
   );
 
   /// {@macro i_catalog_filter_wm}

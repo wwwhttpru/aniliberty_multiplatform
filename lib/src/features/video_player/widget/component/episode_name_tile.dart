@@ -18,7 +18,7 @@ class EpisodeNameTile extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Эпизод ${episode.episode.toInt()}',
+          'Эпизод ${formatOrdinal(episode.episode)}',
           style: Theme.of(context).textTheme.bodyLarge?.copyWith(
             color: colorScheme.onSurface,
             fontWeight: FontWeight.w700,

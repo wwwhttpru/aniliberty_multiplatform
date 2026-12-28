@@ -17,8 +17,14 @@ enum PlayPauseButtonState {
 class PlayPauseButton extends StatefulWidget {
   final PlayPauseButtonState state;
   final VoidCallback onTap;
+  final bool tvMode;
 
-  const PlayPauseButton({required this.state, required this.onTap, super.key});
+  const PlayPauseButton({
+    required this.state,
+    required this.onTap,
+    this.tvMode = false,
+    super.key,
+  });
 
   @override
   State<PlayPauseButton> createState() => _PlayPauseButtonState();
@@ -63,7 +69,11 @@ class _PlayPauseButtonState extends State<PlayPauseButton>
       icon: AnimatedIcon(icon: AnimatedIcons.play_pause, progress: controller),
       color: colorScheme.onSurface,
       disabledColor: colorScheme.onSurface.withValues(alpha: 0.38),
-      iconSize: 32,
+      autofocus: widget.tvMode,
+      tooltip: widget.state == PlayPauseButtonState.pause
+          ? 'Пауза'
+          : 'Воспроизвести',
+      iconSize: widget.tvMode ? 44 : 32,
     );
   }
 

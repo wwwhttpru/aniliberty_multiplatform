@@ -7,6 +7,7 @@ class ExitButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return IconButton(
+      tooltip: 'Закрыть плеер',
       onPressed: Navigator.of(context).pop,
       icon: const Icon(Icons.close),
       color: colorScheme.onSurface,

@@ -1,11 +1,27 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/features/auth/data/data.dart';
+import 'package:aniliberty_multiplatform/src/features/auth/data/repository/email_verification_repository.dart';
+import 'package:aniliberty_multiplatform/src/features/auth/data/repository/otp_repository.dart';
+import 'package:aniliberty_multiplatform/src/features/auth/data/repository/social_sign_in.dart';
 import 'package:aniliberty_multiplatform/src/features/auth/di/auth_forget_password_container_scope.dart';
 import 'package:aniliberty_multiplatform/src/features/auth/di/auth_login_container_scope.dart';
 import 'package:aniliberty_multiplatform/src/features/auth/di/auth_reset_password_container_scope.dart';
 import 'package:aniliberty_multiplatform/src/features/auth/domain/domain.dart';
+import 'package:aniliberty_multiplatform/src/features/auth/domain/repository/email_verification.dart';
+import 'package:aniliberty_multiplatform/src/features/auth/domain/repository/otp.dart';
+import 'package:aniliberty_multiplatform/src/features/auth/domain/repository/social_sign_in.dart';
 import 'package:aniliberty_multiplatform/src/features/auth/router/router.dart';
+import 'package:aniliberty_multiplatform/src/features/comments/data/comments_repository.dart';
+import 'package:aniliberty_multiplatform/src/features/comments/domain/comments.dart';
+import 'package:aniliberty_multiplatform/src/features/history/data/history_repository.dart';
+import 'package:aniliberty_multiplatform/src/features/history/domain/playback_history.dart';
+import 'package:aniliberty_multiplatform/src/features/library/data/library_repository.dart';
+import 'package:aniliberty_multiplatform/src/features/library/domain/library.dart';
+import 'package:aniliberty_multiplatform/src/features/profile/data/account_repository.dart';
+import 'package:aniliberty_multiplatform/src/features/profile/domain/account_repository.dart';
 import 'package:aniliberty_multiplatform/src/features/profile/profile.dart';
+import 'package:aniliberty_multiplatform/src/features/together/data/party_repository.dart';
+import 'package:aniliberty_multiplatform/src/features/together/domain/watch_party.dart';
 import 'package:meta/meta.dart';
 import 'package:yx_navigation/yx_navigation.dart';
 import 'package:yx_scope/yx_scope.dart';
@@ -47,6 +63,24 @@ abstract interface class AuthContainerOutputScope {
   /// Navigation interactor for authentication screens
   abstract final IAuthNavigationInteractor navigationInteractor;
 
+  SocialSignInFactory get socialSignIn;
+
+  IOtpRepository createOtp();
+
+  IEmailVerification createEmailVerification();
+
+  HistoryFactory get historyFactory;
+
+  /// Creates an isolated client for the current authenticated session.
+  ILibraryRepository createLibrary();
+
+  /// Guest reads and authenticated actions share the same session guard.
+  ICommentsRepository createComments();
+
+  IAccountRepository createAccount();
+
+  WatchPartyRepository createParty();
+
   /// Login container state manager
   abstract final LoginContainerSM loginContainerSM;
 
@@ -67,6 +101,65 @@ class AuthContainerScope extends DataScopeContainer<AuthContainerInputScope>
       _navigationInteractor.get;
 
   @override
+  SocialSignInFactory get socialSignIn => _socialSignIn.get;
+
+  @override
+  IOtpRepository createOtp() => OtpRepository(
+    client: data.appNetwork.coreV2,
+    auth: _localDB.get,
+  );
+
+  @override
+  IEmailVerification createEmailVerification() => EmailVerificationRepository(
+    client: data.appNetwork.coreV2,
+    auth: _localDB.get,
+  );
+
+  late final _socialSignIn = dep(
+    () => SocialSignInRepository(
+      client: data.appNetwork.coreV2,
+      auth: _localDB.get,
+    ),
+  );
+
+  @override
+  WatchPartyRepository createParty() => PartyRepository(
+    client: data.appNetwork.coreV2,
+    session: _localDB.get.session,
+  );
+
+  @override
+  IAccountRepository createAccount() => AccountRepository(
+    client: data.appNetwork.coreV2,
+    auth: _localDB.get,
+  );
+
+  @override
+  ICommentsRepository createComments() => CommentsRepository(
+    client: data.appNetwork.coreV2,
+    session: _localDB.get.session,
+  );
+
+  @override
+  ILibraryRepository createLibrary() => LibraryRepository(
+    client: data.appNetwork.coreV2,
+    session: _localDB.get.session,
+  );
+
+  @override
+  HistoryFactory get historyFactory => _history.get;
+
+  late final _history = rawAsyncDep(
+    () => HistoryRepository(
+      auth: _localDB.get,
+      storage: data.appDatabase.guestHistory,
+      client: data.appNetwork.coreV2,
+    ),
+    init: (_) async {},
+    dispose: (value) => value.dispose(),
+  );
+
+  @override
   LoginContainerSM get loginContainerSM => _loginContainerSM.get;
 
   @override
@@ -80,13 +173,9 @@ class AuthContainerScope extends DataScopeContainer<AuthContainerInputScope>
   List<Set<AsyncDep<Object?>>> get initializeQueue => [
     {_localDB},
     {_authInterceptor},
-    {
-      _authSM,
-      _controller,
-      _loginNodeSource,
-      _forgetPasswordNodeSource,
-      _resetPasswordNodeSource,
-    },
+    {_history, _authSM, _controller},
+    // A cold-start link can create a form as soon as its source subscribes.
+    {_loginNodeSource, _forgetPasswordNodeSource, _resetPasswordNodeSource},
     {
       _loginContainerSM,
       _forgetPasswordContainerSM,

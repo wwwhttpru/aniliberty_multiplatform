@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:aniliberty_multiplatform/src/datasource_v2/datasource_v2.dart';
 import 'package:aniliberty_multiplatform/src/features/catalog/data/datasource/catalog_remote_db.dart';
 import 'package:aniliberty_multiplatform/src/features/catalog/domain/repository/catalog_repository.dart';
@@ -28,14 +30,25 @@ class CatalogRepository implements ICatalogRepository {
 
   @override
   Future<AnimeCatalogReferencesModel> readReferencesFromNetwork() async {
-    final ageRatings = await _remoteDB.referencesAgeRatings();
-    final genres = await _remoteDB.referencesGenres();
-    final productionStatuses = await _remoteDB.referencesProductionStatuses();
-    final publishStatuses = await _remoteDB.referencesPublishStatuses();
-    final seasons = await _remoteDB.referencesSeasons();
-    final sorting = await _remoteDB.referencesSorting();
-    final types = await _remoteDB.referencesTypes();
-    final years = await _remoteDB.referencesYears();
+    final (
+      ageRatings,
+      genres,
+      productionStatuses,
+      publishStatuses,
+      seasons,
+      sorting,
+      types,
+      years,
+    ) = await (
+      _remoteDB.referencesAgeRatings(),
+      _remoteDB.referencesGenres(),
+      _remoteDB.referencesProductionStatuses(),
+      _remoteDB.referencesPublishStatuses(),
+      _remoteDB.referencesSeasons(),
+      _remoteDB.referencesSorting(),
+      _remoteDB.referencesTypes(),
+      _remoteDB.referencesYears(),
+    ).wait;
 
     return AnimeCatalogReferencesModel(
       ageRatings: ageRatings,

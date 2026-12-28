@@ -9,7 +9,7 @@ import 'package:rxdart/rxdart.dart';
 /// {@template auth_forget_password_flow_interactor}
 /// Interactor for handling forget password flow
 ///
-/// Subscribes to [ForgetPasswordSM] and closes the forget password screen
+/// Subscribes to [ForgetPasswordSM] and opens the token entry form
 /// when email is sent successfully.
 /// {@endtemplate}
 class AuthForgetPasswordFlowInteractor {
@@ -63,6 +63,6 @@ class AuthForgetPasswordFlowInteractor {
       return;
     }
 
-    _navigationInteractor.closeForgetPassword();
+    _navigationInteractor.openResetPassword();
   }
 }

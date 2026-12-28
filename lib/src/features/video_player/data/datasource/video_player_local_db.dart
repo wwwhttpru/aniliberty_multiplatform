@@ -4,6 +4,9 @@ import 'package:aniliberty_multiplatform/src/features/video_player/domain/domain
 abstract interface class IVideoPlayerLocalDB {
   /// Read video quality from database
   Future<VideoQuality> readVideoQuality();
+
+  /// Persist only the user selection, never an automatic adjustment.
+  void selectVideoQuality(VideoQuality quality);
 }
 
 class VideoPlayerLocalDB implements IVideoPlayerLocalDB {
@@ -16,6 +19,10 @@ class VideoPlayerLocalDB implements IVideoPlayerLocalDB {
   const VideoPlayerLocalDB({
     required this._qualitySM,
   });
+
+  @override
+  void selectVideoQuality(VideoQuality quality) =>
+      _qualitySM.createOrUpdate(quality);
 
   /// Read video quality from database
   @override

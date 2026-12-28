@@ -13,11 +13,13 @@ final class GenreReleasesContainerInputScope {
 
   /// Genre identifier.
   final int genreId;
+  final int firstPage;
 
   /// {@macro genre_releases_container_input_scope}
   const GenreReleasesContainerInputScope({
     required this.repository,
     required this.genreId,
+    required this.firstPage,
   });
 }
 
@@ -54,6 +56,7 @@ class GenreReleasesContainerScope
   late final _genreReleasesSM = rawAsyncDep(
     () => GenreReleasesSM(
       genreId: data.genreId,
+      firstPage: data.firstPage,
       repository: data.repository,
     ),
     init: (value) => Future<void>.value(),
@@ -96,5 +99,6 @@ abstract interface class IGenreReleasesHolderFactory {
   /// [genreId] is the identifier of the genre.
   GenreReleasesContainerInputScope createInputScope({
     required int genreId,
+    required int firstPage,
   });
 }

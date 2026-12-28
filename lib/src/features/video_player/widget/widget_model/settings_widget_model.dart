@@ -55,7 +55,7 @@ final class SettingsWM implements ISettingsWM {
 
   @override
   void selectQuality(VideoQuality quality) {
-    _videoQualitySM.selectQuality(quality);
+    unawaited(_videoQualitySM.selectQuality(quality));
   }
 
   @override

@@ -1,15 +1,22 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:aniliberty_multiplatform/src/features/video_player/data/datasource/desktop_full_screen_service.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/domain/service/full_screen/i_full_screen_service.dart';
+import 'package:aniliberty_multiplatform/src/features/video_player/domain/service/full_screen/managed_full_screen_service.dart';
 import 'package:flutter/services.dart';
+import 'package:window_manager/window_manager.dart';
 
-/// Creates an instance of FullScreenService for IO platforms (iOS, Android, Desktop)
-IFullScreenService createFullScreenService() => FullScreenServiceIO();
+/// Selects native window management on desktop and SystemChrome on mobile.
+IFullScreenService createFullScreenService() {
+  if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+    return DesktopFullScreenService(windowManager);
+  }
+  return FullScreenServiceIO();
+}
 
-/// FullScreenService implementation for IO platforms
-/// On mobile and desktop platforms, fullscreen mode is usually managed by
-/// the system or through native calls, so a stub implementation is used here
-final class FullScreenServiceIO implements IFullScreenService {
+/// Restores the device orientation when the viewer leaves fullscreen.
+final class FullScreenServiceIO extends ManagedFullScreenService {
   final _fullscreenController = StreamController<bool>.broadcast();
   final _fullscreenSupportedController = StreamController<bool>.broadcast();
   bool _isFullscreen = false;
@@ -30,40 +37,24 @@ final class FullScreenServiceIO implements IFullScreenService {
   FullScreenServiceIO();
 
   @override
-  Future<void> init() {
-    _setAllDevicesOrientation().ignore();
-    return Future<void>.value();
-  }
+  Future<void> init() => Future<void>.value();
 
   @override
-  Future<void> dispose() async {
+  Future<void> disposePlatform() async {
     await _fullscreenController.close();
     await _fullscreenSupportedController.close();
-    _setAllDevicesOrientation().ignore();
   }
 
   @override
-  Future<void> toggleFullscreen() =>
-      _isFullscreen ? exitFullscreen() : enterFullscreen();
-
-  @override
-  Future<void> enterFullscreen() async {
-    await _setOnlyRightOrientation();
-    if (_fullscreenController.isClosed) {
-      return;
-    }
-
+  Future<void> enterPlatformFullscreen() async {
+    await _setLandscapeOrientation();
     _isFullscreen = true;
     _fullscreenController.add(_isFullscreen);
   }
 
   @override
-  Future<void> exitFullscreen() async {
+  Future<void> exitPlatformFullscreen() async {
     await _setAllDevicesOrientation();
-    if (_fullscreenController.isClosed) {
-      return;
-    }
-
     _isFullscreen = false;
     _fullscreenController.add(_isFullscreen);
   }
@@ -81,8 +72,9 @@ final class FullScreenServiceIO implements IFullScreenService {
     );
   }
 
-  Future<void> _setOnlyRightOrientation() async {
+  Future<void> _setLandscapeOrientation() async {
     await SystemChrome.setPreferredOrientations([
+      DeviceOrientation.landscapeLeft,
       DeviceOrientation.landscapeRight,
     ]);
 

@@ -39,19 +39,24 @@ final class AuthRepository implements IAuthRepository {
     required String login,
     required String password,
   }) async {
+    final session = _localDB.session;
+    if (_localDB.currentToken != null) {
+      throw const AuthSessionChanged();
+    }
     final response = await _remoteDB.login(
       login: login,
       password: password,
     );
 
     final dataToken = AuthToken(token: response.token);
-    await _localDB.createOrUpdateToken(dataToken);
+    await _localDB.createOrUpdateToken(dataToken, session: session);
   }
 
   @override
   Future<void> logout() async {
+    final session = _localDB.session;
     await _remoteDB.logout();
-    await _localDB.deleteToken();
+    await _localDB.deleteToken(session: session);
   }
 
   @override

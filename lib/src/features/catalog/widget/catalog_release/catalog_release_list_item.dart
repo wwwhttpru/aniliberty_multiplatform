@@ -1,6 +1,7 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/datasource_v2/datasource_v2.dart';
 import 'package:aniliberty_multiplatform/src/features/catalog/widget/scope/catalog_scope.dart';
+import 'package:aniliberty_multiplatform/src/features/library/widget/library_actions.dart';
 import 'package:material_ui/material_ui.dart';
 
 class CatalogReleaseListItem extends StatelessWidget {
@@ -11,8 +12,8 @@ class CatalogReleaseListItem extends StatelessWidget {
     super.key,
   });
 
-  // 220 image + 16 padding top + 16 padding bottom
-  static double height = 220 + 24;
+  /// Estimated extent for the scroll cache. Text can grow beyond this height.
+  static const double height = 220 + 24;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -24,16 +25,57 @@ class CatalogReleaseListItem extends StatelessWidget {
       borderRadius: context.resolver.cardBorderRadius,
       child: Padding(
         padding: const .all(12),
-        child: SizedBox(
-          height: 220,
-          child: Row(
-            crossAxisAlignment: .start,
-            spacing: 16,
-            children: [
-              _Poster(animeRelease.poster),
-              Expanded(child: _AnimeDescription(animeRelease)),
-            ],
-          ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compact = constraints.maxWidth < 440;
+            final poster = _Poster(animeRelease.poster, compact: compact);
+            final title = _Name(animeRelease.name);
+            final actions = LibraryActions(
+              releaseId: animeRelease.id,
+              compact: compact,
+            );
+            final details = _YearSeasonAndGenres(animeRelease);
+            final description = _Description(animeRelease.description);
+            if (compact) {
+              return Column(
+                crossAxisAlignment: .start,
+                mainAxisSize: .min,
+                spacing: 10,
+                children: [
+                  Row(
+                    spacing: 12,
+                    children: [
+                      poster,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: .start,
+                          mainAxisSize: .min,
+                          children: [title, actions],
+                        ),
+                      ),
+                    ],
+                  ),
+                  details,
+                  description,
+                ],
+              );
+            }
+            return Row(
+              crossAxisAlignment: .start,
+              spacing: 16,
+              children: [
+                poster,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: .start,
+                    mainAxisSize: .min,
+                    spacing: 10,
+                    children: [title, details, description, actions],
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     ),
@@ -52,35 +94,21 @@ class CatalogReleaseListItem extends StatelessWidget {
 class _Poster extends StatelessWidget {
   final PosterPreviewModel releasePoster;
 
-  const _Poster(this.releasePoster);
+  final bool compact;
+
+  const _Poster(this.releasePoster, {required this.compact});
 
   @override
   Widget build(BuildContext context) => ClipRRect(
     borderRadius: context.resolver.cardBorderRadius,
     child: SizedBox(
-      width: 155,
+      width: compact ? 90 : 155,
+      height: compact ? 128 : 220,
       child: StorageNetworkImage(
         src: releasePoster.optimized.src,
         thumbnail: releasePoster.optimized.thumbnail,
       ),
     ),
-  );
-}
-
-class _AnimeDescription extends StatelessWidget {
-  final AnimeReleaseModel animeRelease;
-
-  const _AnimeDescription(this.animeRelease);
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: .start,
-    spacing: 10,
-    children: [
-      _Name(animeRelease.name),
-      _YearSeasonAndGenres(animeRelease),
-      Expanded(child: _Description(animeRelease.description)),
-    ],
   );
 }
 
@@ -107,15 +135,17 @@ class _Name extends StatelessWidget {
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
-        Text(
-          animeReleaseName.english ?? '<unknown>',
-          textAlign: TextAlign.start,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: colorScheme.onSurfaceVariant,
+        if (animeReleaseName.english case final english?
+            when english.trim().isNotEmpty)
+          Text(
+            english,
+            textAlign: TextAlign.start,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
       ],
     );
   }
@@ -138,7 +168,10 @@ class _YearSeasonAndGenres extends StatelessWidget {
     return Wrap(
       spacing: 8,
       runSpacing: 6,
-      children: [_InfoChip(yearSeasonLabel), _InfoChip(genresLabel)],
+      children: [
+        if (yearSeasonLabel.isNotEmpty) _InfoChip(yearSeasonLabel),
+        if (genresLabel.isNotEmpty) _InfoChip(genresLabel),
+      ],
     );
   }
 }

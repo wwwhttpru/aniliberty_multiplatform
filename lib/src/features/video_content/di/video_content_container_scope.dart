@@ -69,7 +69,6 @@ class VideoContentContainerScope
     {
       _controller,
       _navigationModule,
-      _urlLauncher,
       _videoContentRandomSM,
       _videoContentAllSM,
     },
@@ -89,14 +88,14 @@ class VideoContentContainerScope
 
   /// {@macro video_content_sm}
   late final _videoContentRandomSM = rawAsyncDep<VideoContentSM>(
-    () => VideoContentSM(repository: _repository.get),
+    () => VideoContentSM(repository: _repository.get, limit: 5),
     init: (_) => Future<void>.value(),
     dispose: (value) => value.close(),
   );
 
   /// {@macro video_content_sm}
   late final _videoContentAllSM = rawAsyncDep<VideoContentSM>(
-    () => VideoContentSM(repository: _repository.get),
+    () => VideoContentSM(repository: _repository.get, limit: 28),
     init: (_) => Future<void>.value(),
     dispose: (value) => value.close(),
   );
@@ -111,12 +110,6 @@ class VideoContentContainerScope
     () => data.navigationContainer.createNavigationController(
       nodeResolver: data.routeResolver,
     ),
-    init: (_) => Future<void>.value(),
-    dispose: (value) => value.close(),
-  );
-
-  late final _urlLauncher = rawAsyncDep<UrlLauncherStateManager>(
-    UrlLauncherStateManager.new,
     init: (_) => Future<void>.value(),
     dispose: (value) => value.close(),
   );
@@ -143,7 +136,6 @@ class VideoContentContainerScope
     () => VideoContentAllWM(
       videoContentAllSM: _videoContentAllSM.get,
       navigationInteractor: _navigationInteractor.get,
-      urlLauncher: _urlLauncher.get,
     ),
   );
 
@@ -152,7 +144,6 @@ class VideoContentContainerScope
     () => VideoContentRandomWM(
       videoContentRandomSM: _videoContentRandomSM.get,
       navigationInteractor: _navigationInteractor.get,
-      urlLauncher: _urlLauncher.get,
     ),
   );
 }

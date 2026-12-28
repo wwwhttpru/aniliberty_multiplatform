@@ -23,13 +23,14 @@ class TitleNameTile extends StatelessWidget {
             ),
             overflow: TextOverflow.ellipsis,
           ),
-          Text(
-            name.en,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: colorScheme.onSurfaceVariant,
+          if (name.en case final english?)
+            Text(
+              english,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+              overflow: TextOverflow.ellipsis,
             ),
-            overflow: TextOverflow.ellipsis,
-          ),
         ],
       ),
     );

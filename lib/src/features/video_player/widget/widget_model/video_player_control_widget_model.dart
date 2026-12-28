@@ -1,132 +1,155 @@
-import 'dart:async';
-
 import 'package:aniliberty_multiplatform/src/features/video_player/domain/domain.dart';
-import 'package:video_player/video_player.dart';
 
+/// Actions shared by touch controls, settings and keyboard shortcuts.
 abstract interface class IVideoPlayerControlWM {
-  /// Start video playback
   Future<void> play();
-
-  /// Pause video playback
   Future<void> pause();
-
-  /// Toggle video playback (play or pause)
   Future<void> playOrPause();
-
-  /// Seek video forward by 15 seconds
   Future<void> seekNext();
-
-  /// Seek video backward by 15 seconds
   Future<void> seekPrev();
-
-  /// Seek video to the specified [value] position
   Future<void> seekTo(Duration value);
-
-  /// Skip the opening sequence
   Future<void> skipOpening();
-
-  /// Skip the ending sequence
   Future<void> skipEnding();
-
-  /// Toggle fullscreen mode
   Future<void> toggleFullscreen();
+  Future<void> setVolume(double volume);
+  Future<void> toggleMute();
+  Future<void> adjustVolume(double delta);
+  Future<void> adjustSpeed({required bool increase});
+  Future<void> boostWhile(Future<void> held);
+  Future<void> setPlaybackSpeed(double speed);
 }
 
 final class VideoPlayerControlWM implements IVideoPlayerControlWM {
-  /// Video player controller manager
   final VideoPlayerControllerManager _controllerSM;
-
-  /// Title episode state manager
   final TitleEpisodeSM _titleEpisodeSM;
-
-  /// Full screen service
   final IFullScreenService _fullScreenService;
-
-  VideoPlayerController get _controller {
-    final controller = _controllerSM.state.maybeController;
-
-    if (controller == null) {
-      throw StateError('Controller must not be null');
-    }
-
-    return controller;
-  }
+  final PlaybackPreferences _preferences;
 
   VideoPlayerControlWM({
     required this._controllerSM,
     required this._titleEpisodeSM,
     required this._fullScreenService,
+    required this._preferences,
   });
 
   @override
-  Future<void> pause() => _controller.pause();
+  Future<void> pause() => _run((session) => session.pause());
 
   @override
-  Future<void> play() => _controller.play();
+  Future<void> play() => _run((session) => session.play());
 
   @override
   Future<void> playOrPause() {
-    if (_controller.value.isPlaying) {
+    if (_controllerSM.state.maybeController?.value.isPlaying ?? false) {
       return pause();
     }
-
     return play();
   }
 
   @override
-  Future<void> seekNext() {
-    final current = _controller.value.position;
-    final next = current + const Duration(seconds: 15);
-    return _controller.seekTo(next);
+  Future<void> seekNext() => _seekBy(const Duration(seconds: 10));
+
+  @override
+  Future<void> seekPrev() => _seekBy(const Duration(seconds: -10));
+
+  Future<void> _seekBy(Duration delta) async {
+    final session = _controllerSM.state.maybeController;
+    if (session != null) await seekTo(session.value.position + delta);
   }
 
   @override
-  Future<void> seekPrev() {
-    final current = _controller.value.position;
-    final next = current - const Duration(seconds: 15);
-    return _controller.seekTo(next);
+  Future<void> seekTo(Duration value) => _run((session) {
+    final end = session.value.duration;
+    if (value.isNegative) return session.seekTo(Duration.zero);
+    return session.seekTo(value > end ? end : value);
+  });
+
+  @override
+  Future<void> skipOpening() =>
+      _skip(_titleEpisodeSM.state.episodeOrNull?.opening);
+
+  @override
+  Future<void> skipEnding() =>
+      _skip(_titleEpisodeSM.state.episodeOrNull?.ending);
+
+  Future<void> _skip(Skips? timing) async {
+    if (timing != null) await seekTo(Duration(seconds: timing.stopSec));
   }
 
   @override
-  Future<void> seekTo(Duration value) async {
-    final current = _controller.value.duration;
-
-    if (value > current) {
-      return;
+  Future<void> toggleFullscreen() async {
+    if (!_fullScreenService.isFullscreenSupported) return;
+    try {
+      await _fullScreenService.toggleFullscreen();
+    } on Object catch (error, stackTrace) {
+      _controllerSM.reportControlError(error, stackTrace);
     }
-
-    return _controller.seekTo(value);
   }
 
   @override
-  Future<void> skipOpening() {
-    final episode = _titleEpisodeSM.state.episodeOrNull;
-    final opening = episode?.opening;
-    if (opening == null) {
-      return Future<void>.value();
-    }
+  Future<void> setVolume(double volume) => _run((session) async {
+    final level = volume.clamp(0.0, 1.0);
+    await session.setVolume(level);
+    _preferences.volume = level;
+    if (level > 0) _preferences.audibleVolume = level;
+  });
 
-    final end = opening.stopSec;
-    return seekTo(Duration(seconds: end));
+  @override
+  Future<void> toggleMute() => setVolume(
+    _preferences.volume == 0 ? _preferences.audibleVolume : 0,
+  );
+
+  @override
+  Future<void> adjustVolume(double delta) =>
+      setVolume(_preferences.volume + delta);
+
+  @override
+  Future<void> adjustSpeed({required bool increase}) async {
+    final speed = _controllerSM.state.maybeController?.value.playbackSpeed;
+    if (speed == null) return;
+    const speeds = PlaybackOptions.speeds;
+    final next = increase
+        ? speeds.where((value) => value > speed).firstOrNull
+        : speeds.where((value) => value < speed).lastOrNull;
+    if (next != null) await setPlaybackSpeed(next);
+  }
+
+  /// Never persist the temporary rate or restore it on a replacement stream.
+  @override
+  Future<void> boostWhile(Future<void> held) async {
+    final player = _controllerSM.state.maybeController;
+    if (player == null || !player.value.isPlaying) return;
+    final previous = player.value.playbackSpeed;
+    if (previous == 2) return;
+    try {
+      await player.setPlaybackSpeed(2);
+      await held;
+      if (!_controllerSM.isClosed &&
+          identical(_controllerSM.state.maybeController, player) &&
+          player.value.playbackSpeed == 2) {
+        await player.setPlaybackSpeed(previous);
+      }
+    } on Exception catch (error, stackTrace) {
+      if (!_controllerSM.isClosed) {
+        _controllerSM.reportControlError(error, stackTrace);
+      }
+    }
   }
 
   @override
-  Future<void> skipEnding() {
-    final episode = _titleEpisodeSM.state.episodeOrNull;
-    final ending = episode?.ending;
-    if (ending == null) {
-      return Future<void>.value();
-    }
+  Future<void> setPlaybackSpeed(double speed) => _run((session) async {
+    await session.setPlaybackSpeed(speed);
+    _preferences.speed = speed;
+  });
 
-    final stop = ending.stopSec;
-    return seekTo(Duration(seconds: stop));
-  }
-
-  @override
-  Future<void> toggleFullscreen() {
-    if (!_fullScreenService.isFullscreenSupported) {
-      return Future<void>.value();
+  Future<void> _run(Future<void> Function(PlaybackSession) action) async {
+    final session = _controllerSM.state.maybeController;
+    if (session == null) return;
+    try {
+      await action(session);
+    } on Exception catch (error, stackTrace) {
+      _controllerSM.reportControlError(error, stackTrace);
+      if (!_controllerSM.isClosed) await _controllerSM.fail(session);
     }
-    return _fullScreenService.toggleFullscreen();
   }
 }

@@ -2,6 +2,7 @@ import 'package:aniliberty_multiplatform/src/features/video_player/data/convert/
 import 'package:aniliberty_multiplatform/src/features/video_player/data/datasource/video_player_local_db.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/data/datasource/video_player_remote_db.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/domain/domain.dart';
+import 'package:dio/dio.dart';
 import 'package:meta/meta.dart';
 
 /// Repository for video player data operations.
@@ -40,26 +41,30 @@ final class VideoPlayerRepository implements IVideoPlayerRepository {
   /// Returns a [TitleRelease] domain model containing the release information.
   /// Throws an [Exception] if the release is not found in the episode data.
   @override
-  Future<TitleRelease> readTitleReleaseByIdFromNetwork(
+  Future<TitleRelease> loadReleaseForEpisode(
     String releaseEpisodeId,
   ) async {
     // Fetch episode data from the network
-    final episodeModel = await _remoteDB.getEpisodeById(releaseEpisodeId);
-    final release = episodeModel.release;
-
-    if (release == null) {
-      throw Exception('Release not found');
+    try {
+      final episodeModel = await _remoteDB.getEpisodeById(releaseEpisodeId);
+      final release = episodeModel.release;
+      if (release == null) {
+        throw Exception('Release not found');
+      }
+      return _converter.releaseFromAnimeRelease(release);
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 404) throw const MissingEpisode();
+      rethrow;
     }
-
-    // Convert API model to domain model
-    final titleRelease = _converter.releaseFromAnimeRelease(release);
-    return titleRelease;
   }
+
+  @override
+  void selectVideoQuality(VideoQuality quality) =>
+      _localDB.selectVideoQuality(quality);
 
   /// Reads the selected video quality from storage.
   ///
   /// Retrieves the saved video quality preference from local storage.
-  /// Currently returns a default quality (HD) as a placeholder.
   ///
   /// Returns a [Future] that completes with the [VideoQuality] that was
   /// previously selected by the user.

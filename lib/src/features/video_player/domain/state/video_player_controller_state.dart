@@ -1,5 +1,5 @@
+import 'package:aniliberty_multiplatform/src/features/video_player/domain/entity/playback_session.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
-import 'package:video_player/video_player.dart';
 
 part 'video_player_controller_state.freezed.dart';
 
@@ -23,10 +23,9 @@ sealed class VideoPlayerControllerState with _$VideoPlayerControllerState {
   bool get isEmpty => maybeMap(orElse: () => false, empty: (_) => true);
 
   /// Returns the video player controller if available, null otherwise
-  VideoPlayerController? get maybeController =>
-      mapOrNull<VideoPlayerController?>(
-        success: (value) => value.controller,
-      );
+  PlaybackSession? get maybeController => mapOrNull<PlaybackSession?>(
+    success: (value) => value.controller,
+  );
 
   /// Progress state - controller is being initialized
   const factory VideoPlayerControllerState.progress() =
@@ -35,7 +34,7 @@ sealed class VideoPlayerControllerState with _$VideoPlayerControllerState {
   /// Success state - controller is initialized and ready to play video
   const factory VideoPlayerControllerState.success({
     /// The initialized video player controller
-    required VideoPlayerController controller,
+    required PlaybackSession controller,
   }) = _SuccessPlayerControllerState;
 
   /// Error state - failed to initialize the controller

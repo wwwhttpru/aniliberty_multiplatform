@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:aniliberty_multiplatform/src/features/release/domain/domain.dart';
 import 'package:meta/meta.dart';
 
@@ -26,7 +28,7 @@ class ReleaseWM implements IReleaseWM {
       return;
     }
 
-    _releaseSM.read();
+    unawaited(_releaseSM.read());
   }
 
   @override

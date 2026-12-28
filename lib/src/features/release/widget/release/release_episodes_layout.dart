@@ -1,110 +1,164 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/datasource_v2/datasource_v2.dart';
+import 'package:aniliberty_multiplatform/src/features/history/widget/episode_progress_actions.dart';
+import 'package:aniliberty_multiplatform/src/features/release/widget/release/episode_list.dart';
 import 'package:aniliberty_multiplatform/src/features/release/widget/scope/scope.dart';
 import 'package:material_ui/material_ui.dart';
 
-class ReleaseEpisodesLayout extends StatelessWidget {
+/// Searchable, reversible episode list with unavailable episodes disabled.
+class ReleaseEpisodesLayout extends StatefulWidget {
   final AnimeReleaseModel releaseModel;
 
   const ReleaseEpisodesLayout({required this.releaseModel, super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final episodes = releaseModel.episodes;
+  State<ReleaseEpisodesLayout> createState() => _ReleaseEpisodesLayoutState();
+}
 
-    if (episodes == null || episodes.isEmpty) {
-      return const SliverFillRemaining(
-        hasScrollBody: false,
-        child: _EmptyLayout(),
+class _ReleaseEpisodesLayoutState extends State<ReleaseEpisodesLayout> {
+  String _query = '';
+  bool _newestFirst = false;
+  bool _collapsed = false;
+
+  void _onQuery(String text) => setState(() {
+    _query = text;
+    _collapsed = false;
+  });
+  void _toggle() => setState(() => _collapsed = !_collapsed);
+  void _reverse() => setState(() => _newestFirst = !_newestFirst);
+
+  @override
+  Widget build(BuildContext context) {
+    final release = widget.releaseModel;
+    final restriction = releaseRestriction(release);
+    if (restriction != null) {
+      return SliverToBoxAdapter(child: Text(restriction));
+    }
+    final episodes = release.episodes;
+    if (episodes == null) {
+      return const SliverToBoxAdapter(
+        child: Text('Список эпизодов недоступен'),
       );
     }
-
-    return SliverList.separated(
-      itemCount: episodes.length,
-      itemBuilder: (context, index) => _EpisodeListItem(
-        key: ValueKey(episodes[index].id),
-        episodeModel: episodes[index],
-        onTap: () => open(context, episodes[index]),
-      ),
-      separatorBuilder: (context, index) => const Divider(),
+    final rows = episodeRows(
+      episodes: episodes,
+      total: release.episodesTotal,
+      query: _query,
+      newestFirst: _newestFirst,
     );
-  }
-
-  void open(BuildContext context, AnimeReleaseEpisodeModel episode) {
-    final wm = ReleaseScope.releaseWMOf(
-      context,
-      listen: false,
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.search),
+                    hintText: 'Найти эпизод',
+                  ),
+                  onChanged: _onQuery,
+                ),
+              ),
+              IconButton(
+                tooltip: _collapsed
+                    ? 'Развернуть список серий'
+                    : 'Свернуть список серий',
+                onPressed: _toggle,
+                icon: Icon(_collapsed ? Icons.expand_more : Icons.expand_less),
+              ),
+              IconButton(
+                tooltip: _newestFirst ? 'Сначала первые' : 'Сначала последние',
+                onPressed: _reverse,
+                icon: Icon(
+                  _newestFirst ? Icons.arrow_upward : Icons.arrow_downward,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (!_collapsed && rows.isEmpty)
+          SliverToBoxAdapter(
+            child: ListTile(
+              leading: const Icon(Icons.movie_outlined),
+              title: Text(
+                _query.trim().isEmpty
+                    ? 'Эпизодов пока нет'
+                    : 'Эпизоды не найдены',
+              ),
+            ),
+          ),
+        if (!_collapsed)
+          SliverList.separated(
+            itemCount: rows.length,
+            itemBuilder: (context, index) {
+              final row = rows.elementAtOrNull(index);
+              if (row == null) return null;
+              final episode = row.episode;
+              if (episode == null) {
+                return ListTile(
+                  enabled: false,
+                  leading: const Icon(Icons.schedule),
+                  title: Text('Эпизод ${row.number}'),
+                  subtitle: const Text('Ещё не вышел'),
+                );
+              }
+              return _EpisodeListItem(
+                key: ValueKey(episode.id),
+                number: row.number,
+                episode: episode,
+              );
+            },
+            separatorBuilder: (context, index) => const Divider(),
+          ),
+      ],
     );
-
-    return wm.openEpisode(episode.id);
   }
 }
 
 class _EpisodeListItem extends StatelessWidget {
-  final AnimeReleaseEpisodeModel episodeModel;
-  final VoidCallback onTap;
+  final String number;
+  final AnimeReleaseEpisodeModel episode;
 
   const _EpisodeListItem({
-    required this.episodeModel,
-    required this.onTap,
+    required this.number,
+    required this.episode,
     super.key,
   });
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    borderRadius: context.resolver.splashBorderRadius,
-    onTap: onTap,
-    child: ListTile(
+  Widget build(BuildContext context) {
+    final name = episode.name;
+    final details = [
+      ?episode.nameEnglish,
+      if (episode.duration > 0) '${(episode.duration / 60).ceil()} мин.',
+    ];
+
+    return ListTile(
       contentPadding: const EdgeInsets.all(8),
-      leading: _Poster(episodeModel.preview),
-      title: Text(_name()),
-      subtitle: episodeModel.nameEnglish != null
-          ? Text(episodeModel.nameEnglish ?? '')
-          : null,
-    ),
-  );
-
-  String _name() {
-    final name = episodeModel.name;
-
-    if (name != null) {
-      return name;
-    }
-
-    final ordinal = episodeModel.ordinal.toInt();
-    return 'Эпизод $ordinal';
-  }
-}
-
-class _Poster extends StatelessWidget {
-  final PosterPreviewModel preview;
-
-  const _Poster(this.preview);
-
-  @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: context.resolver.splashBorderRadius,
-    child: SizedBox.square(
-      dimension: 48,
-      child: StorageNetworkImage(
-        src: preview.optimized.src,
-        thumbnail: preview.optimized.thumbnail,
+      leading: ClipRRect(
+        borderRadius: context.resolver.splashBorderRadius,
+        child: SizedBox.square(
+          dimension: 48,
+          child: StorageNetworkImage(
+            src: episode.preview.optimized.src,
+            thumbnail: episode.preview.optimized.thumbnail,
+          ),
+        ),
       ),
-    ),
-  );
-}
+      title: Text(name == null ? 'Эпизод $number' : '$number · $name'),
+      subtitle: details.isEmpty ? null : Text(details.join(' · ')),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.play_circle_outline),
+          EpisodeMarkButton(episode: episode),
+        ],
+      ),
+      onTap: () => _open(context),
+    );
+  }
 
-class _EmptyLayout extends StatelessWidget {
-  const _EmptyLayout();
-
-  @override
-  Widget build(BuildContext context) => const ListTile(
-    contentPadding: EdgeInsets.all(8),
-    leading: Icon(Icons.movie_outlined, size: 48),
-    title: Text('Ни одного эпизода'),
-    subtitle: Text(
-      'На данный момент по такому '
-      'запросу нет ни одного эпизода',
-    ),
-  );
+  void _open(BuildContext context) =>
+      ReleaseScope.releaseWMOf(context, listen: false).openEpisode(episode.id);
 }

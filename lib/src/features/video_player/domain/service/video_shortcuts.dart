@@ -3,186 +3,84 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 enum VideoShortcut {
-  /// Play/Pause
-  playPause,
+  playPause(LogicalKeyboardKey.space, 'Space / K', 'Воспроизведение или пауза'),
+  seekForward(LogicalKeyboardKey.arrowRight, '→', 'Вперёд на 10 секунд'),
+  seekBackward(LogicalKeyboardKey.arrowLeft, '←', 'Назад на 10 секунд'),
+  toggleFullscreen(LogicalKeyboardKey.keyF, 'F', 'Полноэкранный режим'),
+  mute(LogicalKeyboardKey.keyM, 'M', 'Включить или выключить звук'),
+  louder(LogicalKeyboardKey.arrowUp, '↑', 'Громче'),
+  quieter(LogicalKeyboardKey.arrowDown, '↓', 'Тише'),
+  slower(LogicalKeyboardKey.less, '<', 'Медленнее'),
+  faster(LogicalKeyboardKey.greater, '>', 'Быстрее');
 
-  /// Seek forward
-  seekForward,
+  final LogicalKeyboardKey key;
+  final String _label;
+  final String _description;
 
-  /// Seek backward
-  seekBackward,
+  const VideoShortcut(this.key, this._label, this._description);
 
-  /// Toggle fullscreen
-  toggleFullscreen;
-
-  /// Get the key of the shortcut
-  LogicalKeyboardKey get key => switch (this) {
-    VideoShortcut.playPause => LogicalKeyboardKey.space,
-    VideoShortcut.seekForward => LogicalKeyboardKey.arrowRight,
-    VideoShortcut.seekBackward => LogicalKeyboardKey.arrowLeft,
-    VideoShortcut.toggleFullscreen => LogicalKeyboardKey.keyF,
-  };
-
-  /// Get the description of the shortcut
-  String descriptionOf(BuildContext context) => switch (this) {
-    VideoShortcut.playPause => 'Воспроизведение/Пауза',
-    VideoShortcut.seekForward => 'Вперед на 15 секунд',
-    VideoShortcut.seekBackward => 'Назад на 15 секунд',
-    VideoShortcut.toggleFullscreen => 'Полноэкранный режим',
-  };
-
-  /// Get the label of the key
-  String labelOf(BuildContext context) => switch (this) {
-    VideoShortcut.playPause => 'Space',
-    VideoShortcut.seekForward => '→',
-    VideoShortcut.seekBackward => '←',
-    VideoShortcut.toggleFullscreen => 'F',
-  };
+  String descriptionOf(BuildContext context) => _description;
+  String labelOf(BuildContext context) => _label;
 }
 
 abstract interface class IVideoShortcuts {
-  /// Get the map of keyboard shortcuts to intents
   Map<LogicalKeySet, Intent> get shortcuts;
-
-  /// Get the map of intent types to actions
   Map<Type, Action<Intent>> get actions;
 }
 
-/// Service that provides keyboard shortcuts for video player control.
-///
-/// Supported shortcuts:
-/// - Space: Play/Pause
-/// - Left/Right arrows: Seek backward/forward (15 seconds)
-/// - F key: Toggle fullscreen
+/// Key bindings and the settings legend share one set of player commands.
 class VideoShortcuts implements IVideoShortcuts {
-  /// Map of keyboard shortcuts to intents
-  final _shortcuts = <LogicalKeySet, Intent>{};
-
-  /// Map of intent types to actions
-  final _actions = <Type, Action<Intent>>{};
-
-  /// Video player control widget model
   final IVideoPlayerControlWM controlWM;
 
-  /// Get the map of keyboard shortcuts to intents
   @override
-  Map<LogicalKeySet, Intent> get shortcuts => _shortcuts;
-
-  /// Get the map of intent types to actions
+  final shortcuts = <LogicalKeySet, Intent>{};
   @override
-  Map<Type, Action<Intent>> get actions => _actions;
+  final actions = <Type, Action<Intent>>{};
 
   VideoShortcuts({required this.controlWM});
 
   Future<void> init() async {
-    final newShortcuts = VideoShortcut.values.map(_createShortcut);
-    final newActions = VideoShortcut.values.map(_createAction);
-
-    _shortcuts.addEntries(newShortcuts);
-    _actions.addEntries(newActions);
+    for (final command in VideoShortcut.values) {
+      shortcuts[LogicalKeySet(command.key)] = _PlayerIntent(command);
+    }
+    shortcuts[LogicalKeySet(LogicalKeyboardKey.keyK)] = const _PlayerIntent(
+      VideoShortcut.playPause,
+    );
+    // Platforms report either an angle bracket or a shifted punctuation key.
+    shortcuts[LogicalKeySet(
+      LogicalKeyboardKey.shift,
+      LogicalKeyboardKey.comma,
+    )] = const _PlayerIntent(
+      VideoShortcut.slower,
+    );
+    shortcuts[LogicalKeySet(
+      LogicalKeyboardKey.shift,
+      LogicalKeyboardKey.period,
+    )] = const _PlayerIntent(
+      VideoShortcut.faster,
+    );
+    actions[_PlayerIntent] = CallbackAction<_PlayerIntent>(onInvoke: _invoke);
   }
+
+  Future<void> _invoke(_PlayerIntent intent) => switch (intent.command) {
+    VideoShortcut.playPause => controlWM.playOrPause(),
+    VideoShortcut.seekForward => controlWM.seekNext(),
+    VideoShortcut.seekBackward => controlWM.seekPrev(),
+    VideoShortcut.toggleFullscreen => controlWM.toggleFullscreen(),
+    VideoShortcut.mute => controlWM.toggleMute(),
+    VideoShortcut.louder => controlWM.adjustVolume(0.1),
+    VideoShortcut.quieter => controlWM.adjustVolume(-0.1),
+    VideoShortcut.slower => controlWM.adjustSpeed(increase: false),
+    VideoShortcut.faster => controlWM.adjustSpeed(increase: true),
+  };
 
   Future<void> dispose() async {
-    _shortcuts.clear();
-    _actions.clear();
-  }
-
-  MapEntry<LogicalKeySet, Intent> _createShortcut(VideoShortcut shortcut) {
-    final keySet = switch (shortcut) {
-      // Space bar - Play/Pause
-      VideoShortcut.playPause => LogicalKeySet(shortcut.key),
-
-      // Right arrow key - Seek forward
-      VideoShortcut.seekForward => LogicalKeySet(shortcut.key),
-
-      // Left arrow key - Seek backward
-      VideoShortcut.seekBackward => LogicalKeySet(shortcut.key),
-
-      // F key - Toggle fullscreen
-      VideoShortcut.toggleFullscreen => LogicalKeySet(shortcut.key),
-    };
-
-    final intent = switch (shortcut) {
-      VideoShortcut.playPause => const _PlayPauseIntent(),
-      VideoShortcut.seekForward => const _SeekForwardIntent(),
-      VideoShortcut.seekBackward => const _SeekBackwardIntent(),
-      VideoShortcut.toggleFullscreen => const _ToggleFullscreenIntent(),
-    };
-
-    return MapEntry(keySet, intent);
-  }
-
-  MapEntry<Type, Action<Intent>> _createAction(VideoShortcut shortcut) {
-    // ignore: omit_local_variable_types
-    final Action<Intent> action = switch (shortcut) {
-      VideoShortcut.playPause => _PlayPauseAction(controlWM: controlWM),
-      VideoShortcut.seekForward => _SeekForwardAction(controlWM: controlWM),
-      VideoShortcut.seekBackward => _SeekBackwardAction(controlWM: controlWM),
-      VideoShortcut.toggleFullscreen => _ToggleFullscreenAction(
-        controlWM: controlWM,
-      ),
-    };
-    final intent = switch (shortcut) {
-      VideoShortcut.playPause => _PlayPauseIntent,
-      VideoShortcut.seekForward => _SeekForwardIntent,
-      VideoShortcut.seekBackward => _SeekBackwardIntent,
-      VideoShortcut.toggleFullscreen => _ToggleFullscreenIntent,
-    };
-    return MapEntry<Type, Action<Intent>>(intent, action);
+    shortcuts.clear();
+    actions.clear();
   }
 }
 
-// Intent classes
-class _PlayPauseIntent extends Intent {
-  const _PlayPauseIntent();
-}
-
-class _SeekForwardIntent extends Intent {
-  const _SeekForwardIntent();
-}
-
-class _SeekBackwardIntent extends Intent {
-  const _SeekBackwardIntent();
-}
-
-class _ToggleFullscreenIntent extends Intent {
-  const _ToggleFullscreenIntent();
-}
-
-// Action classes
-class _PlayPauseAction extends Action<_PlayPauseIntent> {
-  final IVideoPlayerControlWM controlWM;
-
-  _PlayPauseAction({required this.controlWM});
-
-  @override
-  Object? invoke(_PlayPauseIntent intent) => controlWM.playOrPause();
-}
-
-class _SeekForwardAction extends Action<_SeekForwardIntent> {
-  final IVideoPlayerControlWM controlWM;
-
-  _SeekForwardAction({required this.controlWM});
-
-  @override
-  Object? invoke(_SeekForwardIntent intent) => controlWM.seekNext();
-}
-
-class _SeekBackwardAction extends Action<_SeekBackwardIntent> {
-  final IVideoPlayerControlWM controlWM;
-
-  _SeekBackwardAction({required this.controlWM});
-
-  @override
-  Object? invoke(_SeekBackwardIntent intent) => controlWM.seekPrev();
-}
-
-class _ToggleFullscreenAction extends Action<_ToggleFullscreenIntent> {
-  final IVideoPlayerControlWM controlWM;
-
-  _ToggleFullscreenAction({required this.controlWM});
-
-  @override
-  Object? invoke(_ToggleFullscreenIntent intent) =>
-      controlWM.toggleFullscreen();
+class _PlayerIntent extends Intent {
+  final VideoShortcut command;
+  const _PlayerIntent(this.command);
 }

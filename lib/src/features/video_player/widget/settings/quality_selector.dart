@@ -19,7 +19,14 @@ class QualitySelector extends StatelessWidget {
     title: 'Качество',
     children: [
       VideoQualityStateSelector(
-        selector: (state) => state.qualityOrNull,
+        selector: (state) {
+          final quality = state.qualityOrNull;
+          if (quality == VideoQuality.auto &&
+              VideoQuality.auto.hasQualityByHls(hls)) {
+            return quality;
+          }
+          return quality?.resolve(hls);
+        },
         builder: (context, state, _) => Wrap(
           spacing: 6,
           runSpacing: 6,
@@ -45,7 +52,7 @@ class QualitySelector extends StatelessWidget {
   ///
   /// Use this to handle the selection event
   void _onQualitySelected(BuildContext context, VideoQuality quality) {
-    final wm = PlayerEpisodeScope.settingsWMOf(context);
+    final wm = PlayerEpisodeScope.settingsWMOf(context, listen: false);
     return wm.selectQuality(quality);
   }
 }

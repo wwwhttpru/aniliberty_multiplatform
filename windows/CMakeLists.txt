@@ -57,6 +57,15 @@ add_subdirectory("runner")
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
+# On a clean build media_kit_libs_windows_video extracts both SDKs at build
+# time. Visual Studio may otherwise compile the video plugin before its headers
+# and import libraries exist. Cached builds omit the extraction targets.
+foreach(sdk IN ITEMS LIBMPV ANGLE)
+  set(extract_target "media_kit_libs_windows_video_${sdk}_EXTRACT")
+  if(TARGET ${extract_target})
+    add_dependencies(media_kit_video_plugin ${extract_target})
+  endif()
+endforeach()
 
 # === Installation ===
 # Support files are copied into place next to the executable, so that it can

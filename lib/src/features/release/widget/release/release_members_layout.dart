@@ -20,10 +20,11 @@ class ReleaseMembersLayout extends StatelessWidget {
 
     return SliverList.separated(
       itemCount: members.length,
-      itemBuilder: (context, index) => _MemberListItem(
-        key: ValueKey(members[index].id),
-        releaseMember: members[index],
-      ),
+      itemBuilder: (context, index) {
+        final member = members.elementAtOrNull(index);
+        if (member == null) return null;
+        return _MemberListItem(key: ValueKey(member.id), releaseMember: member);
+      },
       separatorBuilder: (context, index) => const Divider(),
     );
   }
