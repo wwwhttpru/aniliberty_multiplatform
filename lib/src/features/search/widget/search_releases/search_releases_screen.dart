@@ -11,26 +11,26 @@ class SearchReleasesScreen extends StatelessWidget {
   const SearchReleasesScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('Поиск релизов'),
-      forceMaterialTransparency: true,
-      leading: CloseButton(onPressed: () => _onClose(context)),
-    ),
-    body: const Column(
-      children: [
-        _SearchLayout(),
-        Expanded(child: _BodyLayout()),
-      ],
-    ),
-  );
-
-  void _onClose(BuildContext context) {
-    final wm = SearchScope.animeSearchWMOf(
-      context,
-      listen: false,
+  Widget build(BuildContext context) {
+    final wm = SearchScope.animeSearchWMOf(context, listen: false);
+    return PopScope<void>(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) wm.cancelPending();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Поиск релизов'),
+          forceMaterialTransparency: true,
+          leading: CloseButton(onPressed: wm.close),
+        ),
+        body: const Column(
+          children: [
+            _SearchLayout(),
+            Expanded(child: _BodyLayout()),
+          ],
+        ),
+      ),
     );
-    return wm.close();
   }
 }
 

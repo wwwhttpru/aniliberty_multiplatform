@@ -39,18 +39,63 @@ void main() {
   testWidgets(
     'typing before the debounce expires requests only the latest title',
     (tester) async {
-      const debounce = Duration(milliseconds: 300);
       final repository = _SearchRepository();
       final manager = AnimeSearchSM(repository: repository);
       addTearDown(manager.close);
-      final first = manager.search('o', debounce: debounce);
+      final model = _model(manager)..search('o');
+      addTearDown(model.dispose);
       await tester.pump(const Duration(milliseconds: 180));
-      final last = manager.search('one', debounce: debounce);
-      await tester.pump(debounce);
-      await Future.wait([first, last]);
+      model.search('one');
+      await tester.pump(const Duration(milliseconds: 299));
+      expect(repository.queries, isEmpty);
+      await tester.pump(const Duration(milliseconds: 1));
       expect(repository.queries, ['one']);
     },
   );
+
+  testWidgets('retry does not wait or leave a second request scheduled', (
+    tester,
+  ) async {
+    final repository = _SearchRepository();
+    final manager = AnimeSearchSM(repository: repository);
+    addTearDown(manager.close);
+    final model = _model(manager)
+      ..search('title')
+      ..retry();
+    addTearDown(model.dispose);
+    await tester.pump();
+    expect(repository.queries, ['title']);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(repository.queries, ['title']);
+  });
+
+  testWidgets('disposing the widget model stops the input timer', (
+    tester,
+  ) async {
+    final repository = _SearchRepository();
+    final manager = AnimeSearchSM(repository: repository);
+    addTearDown(manager.close);
+    final model = _model(manager)..search('title');
+    await model.dispose();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(repository.queries, isEmpty);
+  });
+
+  testWidgets('a late error cannot replace results or notify the observer', (
+    tester,
+  ) async {
+    final repository = _SearchRepository();
+    final manager = _ObservedSearch(repository: repository);
+    addTearDown(manager.close);
+    final first = manager.search('old');
+    await repository.started.future;
+    await manager.search('next');
+    repository.pending.completeError(Exception('late error'));
+    await first;
+    await tester.pump();
+    expect(manager.state.isSuccess, isTrue);
+    expect(manager.errors, isEmpty);
+  });
 
   testWidgets(
     'clearing through the widget model cancels a pending response immediately',
@@ -58,11 +103,8 @@ void main() {
       final repository = _SearchRepository();
       final manager = AnimeSearchSM(repository: repository);
       addTearDown(manager.close);
-      final model = AnimeSearchWM(
-        animeSearchSM: manager,
-        searchNavigationInteractor: _SearchNavigation(),
-        releasesNavigationInteractor: _ReleaseNavigation(),
-      )..search('old');
+      final model = _model(manager)..search('old');
+      addTearDown(model.dispose);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(repository.started.isCompleted, isTrue);
@@ -89,6 +131,23 @@ void main() {
   });
 }
 
+AnimeSearchWM _model(AnimeSearchSM manager) => AnimeSearchWM(
+  animeSearchSM: manager,
+  searchNavigationInteractor: _SearchNavigation(),
+  releasesNavigationInteractor: _ReleaseNavigation(),
+);
+
+class _ObservedSearch extends AnimeSearchSM {
+  final errors = <Object>[];
+  _ObservedSearch({required super.repository});
+
+  @override
+  void onError(Object error, StackTrace stackTrace, Object? identifier) {
+    errors.add(error);
+    super.onError(error, stackTrace, identifier);
+  }
+}
+
 class _SearchNavigation extends Fake implements ISearchNavigationInteractor {}
 
 class _ReleaseNavigation extends Fake
@@ -100,7 +159,10 @@ class _SearchRepository implements ISearchRepository {
   final queries = <String>[];
 
   @override
-  Future<AnimeSearchModel> searchReleases(String query) async {
+  Future<AnimeSearchModel> searchReleases(
+    String query, {
+    required SearchCancellation cancellation,
+  }) async {
     queries.add(query);
     if (query == 'invalid') throw ArgumentError.notNull('response');
     if (query == 'offline') throw Exception('offline');

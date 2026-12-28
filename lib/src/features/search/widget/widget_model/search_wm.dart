@@ -13,6 +13,9 @@ abstract interface class IAnimeSearchWM {
   /// Closes the search.
   void close();
 
+  /// Stop an unfinished search when the screen leaves the navigator.
+  void cancelPending();
+
   /// Processes the input text.
   void search(String value);
 
@@ -43,6 +46,9 @@ final class AnimeSearchWM implements IAnimeSearchWM {
   /// {@macro i_search_navigation_interactor}
   final IReleasesNavigationInteractor _releasesNavigationInteractor;
 
+  static const _inputDelay = Duration(milliseconds: 300);
+  Timer? _debounce;
+
   /// Current search query.
   @override
   String query;
@@ -64,13 +70,27 @@ final class AnimeSearchWM implements IAnimeSearchWM {
   void open() => _searchNavigationInteractor.openSearch();
 
   @override
-  void close() => _searchNavigationInteractor.closeSearch();
+  void close() {
+    cancelPending();
+    _searchNavigationInteractor.closeSearch();
+  }
+
+  @override
+  void cancelPending() {
+    if ((_debounce?.isActive ?? false) || _animeSearchSM.hasPendingRequest) {
+      search('');
+    }
+  }
+
+  Future<void> dispose() async {
+    cancelPending();
+  }
 
   @override
   void openRelease(String aliasOrId) {
     assert(aliasOrId.isNotEmpty, 'AliasOrId must not be empty');
     _releasesNavigationInteractor.openRelease(aliasOrId);
-    _searchNavigationInteractor.closeSearch();
+    close();
   }
 
   @override
@@ -78,11 +98,16 @@ final class AnimeSearchWM implements IAnimeSearchWM {
     final newQuery = value.trim();
     if (newQuery == query) return;
     query = newQuery;
-    unawaited(
-      _animeSearchSM.search(query, debounce: const Duration(milliseconds: 300)),
-    );
+    _debounce?.cancel();
+    unawaited(_animeSearchSM.queryChanged(query));
+    if (query.isNotEmpty) _debounce = Timer(_inputDelay, _runSearch);
   }
 
   @override
-  void retry() => unawaited(_animeSearchSM.search(query));
+  void retry() {
+    _debounce?.cancel();
+    _runSearch();
+  }
+
+  void _runSearch() => unawaited(_animeSearchSM.search(query));
 }

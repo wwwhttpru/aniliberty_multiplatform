@@ -59,6 +59,7 @@ class SearchContainerScope extends DataScopeContainer<SearchContainerInputScope>
   @override
   List<Set<AsyncDep<Object?>>> get initializeQueue => [
     {_controller, _animeSearchSM, _navigationModule},
+    {_animeSearchWM},
   ];
 
   SearchContainerScope({required super.data});
@@ -112,12 +113,14 @@ class SearchContainerScope extends DataScopeContainer<SearchContainerInputScope>
   );
 
   /// Anime search widget model
-  late final _animeSearchWM = dep<AnimeSearchWM>(
+  late final _animeSearchWM = rawAsyncDep<AnimeSearchWM>(
     () => AnimeSearchWM(
       animeSearchSM: _animeSearchSM.get,
       searchNavigationInteractor: _navigationInteractor.get,
       releasesNavigationInteractor: data.releasesNavigationInteractor,
     ),
+    init: (_) => Future<void>.value(),
+    dispose: (value) => value.dispose(),
   );
 }
 
