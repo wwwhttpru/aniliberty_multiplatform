@@ -2,6 +2,7 @@ import 'package:aniliberty_multiplatform/src/features/catalog/domain/entity/cata
 import 'package:aniliberty_multiplatform/src/features/catalog/domain/repository/catalog_repository.dart';
 import 'package:aniliberty_multiplatform/src/features/catalog/domain/state/catalog_release_state.dart';
 import 'package:yx_state/yx_state.dart';
+import 'package:yx_state_transformers/yx_state_transformers.dart';
 
 /// {@template catalog_release_sm}
 /// State manager for catalog releases feature.
@@ -12,92 +13,73 @@ class CatalogReleaseSM extends StateManager<CatalogReleaseState> {
   /// {@macro i_catalog_repository}
   final ICatalogRepository _repository;
 
+  static const _pageSize = 30;
+
+  // A scroll event can arrive before handle publishes progress.
+  bool _queued = false;
+
   /// {@macro catalog_release_sm}
   ///
   /// Creates a new instance of [CatalogReleaseSM].
   ///
   /// [_repository] - The repository for catalog operations
   CatalogReleaseSM({required this._repository})
-    : super(const CatalogReleaseState.idle());
+    : super(const CatalogReleaseState.idle(), handler: restartable());
 
-  /// Loads the next page of releases using pagination.
-  ///
-  /// Loads releases matching the specified filter and appends them to the existing list.
-  /// Updates state accordingly:
-  /// - Sets state to [CatalogReleaseState.progress] while loading
-  /// - Sets state to [CatalogReleaseState.success] with results on success
-  /// - Sets state to [CatalogReleaseState.error] on failure (if previous data exists)
-  /// - Sets state to [CatalogReleaseState.fatalError] on failure (if no previous data)
-  ///
-  /// Does nothing if pagination has reached the end of pages.
-  ///
-  /// [filter] - The filter entity to apply to the query
-  void onPagination(CatalogFilterEntity filter) {
-    handle((emit) async {
-      if (state.pagination.isEndOfPage) return;
-      final currentPagination = state.pagination;
-      final nextPage = currentPagination.nextPage;
+  /// Replace stale results when a link or a new selection changes the filter.
+  Future<void> onRefresh(CatalogFilterEntity filter, {int firstPage = 1}) =>
+      _load(filter, const CatalogReleaseState.idle(), firstPage);
+
+  Future<void> onPagination(CatalogFilterEntity filter) async {
+    if (_queued || !state.isIdle || state.pagination.isEndOfPage) return;
+    await _load(filter, state, state.pagination.nextPage);
+  }
+
+  Future<void> _load(
+    CatalogFilterEntity filter,
+    CatalogReleaseState previous,
+    int page,
+  ) {
+    _queued = true;
+    return handle((emit) async {
+      _queued = false;
+      final releases = previous.release;
+      final pagination = previous.pagination;
+      emit(
+        CatalogReleaseState.progress(
+          release: releases,
+          pagination: pagination.copyWith(currentPage: page),
+        ),
+      );
 
       try {
-        emit(
-          CatalogReleaseState.progress(
-            release: state.release,
-            pagination: currentPagination.copyWith(currentPage: nextPage),
-          ),
-        );
-
         final result = await _repository.readReleasesFromNetwork(
-          query: filter.toQuery(nextPage, 15),
+          query: filter.toQuery(page, _pageSize),
         );
-
+        if (emit.isDone) return;
         emit(
           CatalogReleaseState.success(
-            release: [...state.release, ...result.data],
+            release: [...releases, ...result.data],
             pagination: result.meta.pagination,
           ),
         );
-      } on Object catch (error, sk) {
-        if (state.release.isEmpty) {
-          emit(
-            CatalogReleaseState.fatalError(
-              release: state.release,
-              pagination: currentPagination,
-            ),
-          );
-        } else {
-          emit(
-            CatalogReleaseState.error(
-              release: state.release,
-              pagination: currentPagination,
-            ),
-          );
+      } on Object catch (error, stackTrace) {
+        if (emit.isDone) return;
+        addError(error, stackTrace);
+        if (releases.isEmpty) {
+          emit(const CatalogReleaseState.fatalError());
+          return;
         }
-
-        addError(error, sk);
-      } finally {
-        if (!state.isFatal) {
-          emit(
-            CatalogReleaseState.idle(
-              release: state.release,
-              pagination: state.pagination,
-            ),
-          );
-        }
+        emit(
+          CatalogReleaseState.error(release: releases, pagination: pagination),
+        );
       }
+      emit(
+        CatalogReleaseState.idle(
+          release: state.release,
+          pagination: state.pagination,
+        ),
+      );
     });
-  }
-
-  /// Refreshes the releases list by resetting and loading the first page.
-  ///
-  /// Resets the state to initial and loads releases matching the specified filter
-  /// starting from the first page.
-  ///
-  /// [filter] - The filter entity to apply to the query
-  void onRefresh(CatalogFilterEntity filter) {
-    handle((emit) async {
-      emit(const CatalogReleaseState.idle());
-    });
-
-    onPagination(filter);
   }
 }

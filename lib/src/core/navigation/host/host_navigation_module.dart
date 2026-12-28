@@ -1,5 +1,6 @@
 import 'package:aniliberty_multiplatform/src/core/navigation/base/navigation_module.dart';
 import 'package:flutter/widgets.dart';
+import 'package:yx_navigation/yx_navigation.dart';
 import 'package:yx_navigation_flutter/yx_navigation_flutter.dart';
 
 /// {@template host_navigation_module}
@@ -17,6 +18,10 @@ import 'package:yx_navigation_flutter/yx_navigation_flutter.dart';
 /// through optional getters that will be used when creating the router delegate.
 /// {@endtemplate}
 abstract class HostNavigationModule implements NavigationModule {
+  /// Both routing and browser history must interpret the same URI identically.
+  PlatformStateSerialization get routeSerialization =>
+      const PrettyUriStateSerialization();
+
   /// Optional navigator key for the router delegate.
   ///
   /// If not provided, a new [GlobalKey] will be created automatically.

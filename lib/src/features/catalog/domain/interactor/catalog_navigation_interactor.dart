@@ -5,6 +5,9 @@ import 'package:yx_navigation/yx_navigation.dart';
 /// Interface for catalog navigation operations.
 /// {@endtemplate}
 abstract interface class ICatalogNavigationInteractor {
+  /// Persist the submitted selection in browser history.
+  void updateArguments(Map<String, String> arguments);
+
   /// Opens the filter page.
   ///
   /// Navigates to the catalog filter screen if it's not already open.
@@ -37,6 +40,14 @@ class CatalogNavigationInteractor implements ICatalogNavigationInteractor {
     required this._navigationController,
     required this._route,
   });
+
+  @override
+  void updateArguments(Map<String, String> arguments) {
+    _navigationController.mutate((root) {
+      root.findByRoute(_route.catalogRelease)?.setArguments(arguments);
+      return root;
+    });
+  }
 
   @override
   void openFilter() {

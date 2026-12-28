@@ -32,7 +32,9 @@ class CatalogNavigationModule implements NavigationModule {
     RouteBuilderDeclaration(
       route: _route.catalogRelease,
       routeBuilder: RouteBuilder.widget(
-        builder: (context, routeNode) => const CatalogReleaseScreen(),
+        pageFactory: const PagesFactory<void>.custom(builder: _catalogPage),
+        builder: (context, routeNode) =>
+            CatalogReleaseScreen(arguments: routeNode.arguments),
       ),
     ),
     RouteBuilderDeclaration(
@@ -45,6 +47,19 @@ class CatalogNavigationModule implements NavigationModule {
       ),
     ),
   ];
+
+  // Keep the search field focused when a filter updates the route arguments.
+  static Page<void> _catalogPage(
+    BuildContext context,
+    RouteNode node,
+    LocalKey key,
+    Widget child,
+  ) => const AppMaterialPageFactory<void>()(
+    context,
+    node,
+    ValueKey(node.route),
+    child,
+  );
 
   static Page<void> _filterPage(
     BuildContext context,

@@ -243,7 +243,7 @@ final class HostNavigationContainer implements ModuleNavigationContainer {
     assert(_routerConfig == null, 'Router config already attached');
 
     final backButtonDispatcher = RootBackButtonDispatcher();
-    const serialization = PrettyUriStateSerialization();
+    final serialization = _hostModule.routeSerialization;
     final informationParser = YxRouteInformationParser(
       stateManager: _stateManager,
       serialization: serialization,

@@ -1,25 +1,90 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/datasource_v2/datasource_v2.dart';
 import 'package:aniliberty_multiplatform/src/features/catalog/domain/domain.dart';
+import 'package:aniliberty_multiplatform/src/features/catalog/domain/entity/catalog_link.dart';
 import 'package:aniliberty_multiplatform/src/features/catalog/widget/catalog_release/catalog_release_list_item.dart';
 import 'package:aniliberty_multiplatform/src/features/catalog/widget/catalog_release/catalog_search_field.dart';
+import 'package:aniliberty_multiplatform/src/features/catalog/widget/consumer/catalog_references_state_consumer.dart';
 import 'package:aniliberty_multiplatform/src/features/catalog/widget/consumer/catalog_release_state_consumer.dart';
 import 'package:aniliberty_multiplatform/src/features/catalog/widget/scope/catalog_scope.dart';
 import 'package:aniliberty_multiplatform/src/features/catalog/widget/widget_model/catalog_release_wm.dart';
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:material_ui/material_ui.dart';
 
-class CatalogReleaseScreen extends StatelessWidget {
-  const CatalogReleaseScreen({super.key});
+class CatalogReleaseScreen extends StatefulWidget {
+  final Map<String, String> arguments;
+
+  const CatalogReleaseScreen({this.arguments = const {}, super.key});
+
+  @override
+  State<CatalogReleaseScreen> createState() => _CatalogReleaseScreenState();
+}
+
+class _CatalogReleaseScreenState extends State<CatalogReleaseScreen> {
+  late CatalogLink _link;
+
+  @override
+  void initState() {
+    super.initState();
+    _readLink();
+  }
+
+  @override
+  void didUpdateWidget(CatalogReleaseScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!mapEquals(oldWidget.arguments, widget.arguments)) _readLink();
+  }
+
+  void _readLink() {
+    _link = CatalogLink.parse(widget.arguments);
+    if (_link.requiresReferences) {
+      final references = CatalogScope.catalogReferencesSMOf(
+        context,
+        listen: false,
+      );
+      if (!references.state.isSuccess) {
+        CatalogScope.catalogReleaseWMOf(
+          context,
+          listen: false,
+        ).cancelPendingSearch();
+        _readReferences();
+      }
+    }
+  }
+
+  void _readReferences() => CatalogScope.catalogFilterWMOf(
+    context,
+    listen: false,
+  ).readReferences();
 
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Каталог релизов')),
-    body: const _BodyLayout(),
+    body: CatalogReferencesStateBuilder(
+      builder: (context, state, _) {
+        final references = state.maybeMap<AnimeCatalogReferencesModel?>(
+          orElse: () => null,
+          success: (value) => value.references,
+        );
+        if (_link.requiresReferences && references == null) {
+          return state.isError
+              ? ErrorLayout(onTap: _readReferences)
+              : const ProgressLayout();
+        }
+        return _BodyLayout(
+          filter: _link.toFilter(references),
+          page: _link.page,
+        );
+      },
+    ),
   );
 }
 
 class _BodyLayout extends StatefulWidget {
-  const _BodyLayout();
+  final CatalogFilterEntity filter;
+  final int page;
+
+  const _BodyLayout({required this.filter, required this.page});
 
   @override
   State<_BodyLayout> createState() => _BodyLayoutState();
@@ -35,10 +100,17 @@ class _BodyLayoutState extends State<_BodyLayout> {
     _catalogReleaseWM = CatalogScope.catalogReleaseWMOf(context, listen: false);
     _scrollController = ScrollController()..addListener(_onScroll);
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _catalogReleaseWM.onReadReleases();
-    });
+    _catalogReleaseWM.openPage(widget.filter, widget.page);
+  }
+
+  @override
+  void didUpdateWidget(_BodyLayout oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.page == oldWidget.page && widget.filter == oldWidget.filter) {
+      return;
+    }
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
+    _catalogReleaseWM.openPage(widget.filter, widget.page);
   }
 
   @override
