@@ -1,7 +1,7 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/features/franchises/router/franchises_route.dart';
 import 'package:aniliberty_multiplatform/src/features/franchises/widget/widget.dart';
-import 'package:meta/meta.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:yx_navigation/yx_navigation.dart';
 import 'package:yx_navigation_flutter/yx_navigation_flutter.dart';
 
@@ -33,7 +33,20 @@ class FranchisesNavigationModule implements NavigationModule {
           final value = _route.getFranchiseIDFromMap(routeNode.arguments);
 
           if (value == null) {
-            throw ArgumentError.value(value, 'franchiseId');
+            return const Scaffold(
+              body: SafeArea(
+                child: Column(
+                  children: [
+                    BackButtonLayout(),
+                    Expanded(
+                      child: Center(
+                        child: Text('Некорректная ссылка на франшизу'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
           }
 
           return FranchiseScope(
