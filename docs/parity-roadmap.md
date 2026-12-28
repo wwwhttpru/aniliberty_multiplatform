@@ -102,7 +102,9 @@
 | Linux x64 | GitHub Actions на Ubuntu с Xvfb и изолированной шиной D-Bus | Release, зависимости нативных плагинов и видимое окно процесса после первого кадра |
 | Windows x64 | GitHub Actions на Windows | Release, DLL плеера, WebView и хранилища, окно приложения после первого кадра |
 
-Актуальный результат Windows и Linux относится к конкретной ревизии в [проверках PR](https://github.com/wwwhttpru/aniliberty_multiplatform/pull/4/checks). Воспроизведение и загрузка сайта проверяются отдельно от первого кадра. Сборки Apple используют CocoaPods для media_kit_video, пока плагин не поддерживает Swift Package Manager. На Android Gradle предупреждает о будущей миграции на встроенную поддержку Kotlin.
+Актуальный результат Windows и Linux относится к конкретной ревизии в [проверках PR](https://github.com/wwwhttpru/aniliberty_multiplatform/pull/4/checks). При ревью обнаружили, что старый Linux runner показывал окно до создания Flutter View. Теперь CMake 3.13+ собирает единственную точку входа из `linux/runner`, где окно появляется по сигналу `first-frame`. На Windows окно открывает `SetNextFrameCallback`. Воспроизведение и загрузка сайта проверяются отдельно от первого кадра.
+
+Сборки Apple используют CocoaPods для media_kit_video, пока плагин не поддерживает Swift Package Manager. На Android Gradle предупреждает о будущей миграции на встроенную поддержку Kotlin.
 
 ## Что требует проверки
 
