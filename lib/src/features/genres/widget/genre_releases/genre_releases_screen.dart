@@ -29,11 +29,7 @@ class _GenreReleasesScreenState extends State<GenreReleasesScreen> {
     );
     _scrollController = ScrollController()..addListener(_onScroll);
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-
-      _genreReleasesWM.onScrollList();
-    });
+    _genreReleasesWM.loadNextPage();
   }
 
   @override
@@ -53,7 +49,7 @@ class _GenreReleasesScreenState extends State<GenreReleasesScreen> {
         }
 
         if (state.isError && state.release.isEmpty) {
-          return ErrorLayout(onTap: _genreReleasesWM.onScrollList);
+          return ErrorLayout(onTap: _genreReleasesWM.loadNextPage);
         }
 
         return CustomScrollView(
@@ -88,7 +84,7 @@ class _GenreReleasesScreenState extends State<GenreReleasesScreen> {
               SliverToBoxAdapter(
                 child: Center(
                   child: TextButton(
-                    onPressed: _genreReleasesWM.onScrollList,
+                    onPressed: _genreReleasesWM.loadNextPage,
                     child: Text(
                       state.isError ? 'Повторить загрузку' : 'Показать ещё',
                     ),
@@ -106,12 +102,7 @@ class _GenreReleasesScreenState extends State<GenreReleasesScreen> {
   );
 
   void _onScroll() {
-    if (!_isBottom) return;
-    final state = GenreReleasesScope.genreReleasesSMOf(
-      context,
-      listen: false,
-    ).state;
-    if (state.isSuccess) _genreReleasesWM.onScrollList();
+    if (_isBottom) _genreReleasesWM.onScrollList();
   }
 
   bool get _isBottom {
