@@ -16,25 +16,29 @@ class GenreReleasesSM extends StateManager<GenreReleasesState> {
     required this._repository,
   }) : super(const GenreReleasesState.idle());
 
-  /// Only a successful response advances the page, so a retry uses the same page.
+  /// A failed request restores the last successful page for the next retry.
   Future<void> onPagination() =>
       _pendingPage ??= handle(_loadPage).whenComplete(() {
         _pendingPage = null;
       });
 
   Future<void> _loadPage(Emitter<GenreReleasesState> emit) async {
-    final pagination = state.pagination;
-    if (pagination.isEndOfPage) return;
+    final previousPagination = state.pagination;
+    if (previousPagination.isEndOfPage) return;
 
+    final nextPage = previousPagination.nextPage;
     final releases = state.release;
     emit(
-      GenreReleasesState.progress(release: releases, pagination: pagination),
+      GenreReleasesState.progress(
+        release: releases,
+        pagination: previousPagination.copyWith(currentPage: nextPage),
+      ),
     );
 
     try {
       final result = await _repository.readReleasesByGenreIdFromNetwork(
         genreId: _genreId,
-        page: pagination.nextPage,
+        page: nextPage,
         limit: 15,
       );
       if (emit.isDone) return;
@@ -51,7 +55,12 @@ class GenreReleasesSM extends StateManager<GenreReleasesState> {
       );
     } on Object {
       if (emit.isDone) return;
-      emit(GenreReleasesState.error(release: releases, pagination: pagination));
+      emit(
+        GenreReleasesState.error(
+          release: releases,
+          pagination: previousPagination,
+        ),
+      );
       // Let yx_state report the original error and stack trace.
       rethrow;
     }

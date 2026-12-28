@@ -30,7 +30,7 @@ sealed class GenreReleasesState with _$GenreReleasesState {
     AnimeCommonPaginationModel pagination,
   }) = _IdleGenreReleasesState;
 
-  /// A page is currently loading; [release] and [pagination] reflect previous data.
+  /// Keeps the loaded releases while [pagination] points to the requested page.
   const factory GenreReleasesState.progress({
     required List<AnimeReleaseModel> release,
     required AnimeCommonPaginationModel pagination,
