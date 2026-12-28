@@ -57,7 +57,7 @@ class GenreReleasesSM extends StateManager<GenreReleasesState> {
         emit(
           GenreReleasesState.error(
             release: state.release,
-            pagination: state.pagination,
+            pagination: currentPagination,
           ),
         );
         addError(error, sk);
