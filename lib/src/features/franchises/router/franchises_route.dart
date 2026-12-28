@@ -19,9 +19,8 @@ class FranchisesRoute {
 
   /// Get franchise ID from route arguments.
   String? getFranchiseIDFromMap(Map<String, String> value) {
-    final id = value[franchiseId];
-    if (id == null || !RegExp(r'^[a-zA-Z0-9_-]+$').hasMatch(id)) return null;
-    return id;
+    final franchiseId = value[this.franchiseId];
+    return franchiseId;
   }
 
   /// Constructor for [FranchisesRoute].
