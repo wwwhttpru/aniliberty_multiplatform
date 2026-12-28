@@ -72,7 +72,7 @@ class RetryDioInterceptor extends Interceptor {
     }
 
     // If request should not be retried, don't retry
-    if (!_shouldRetry(err)) {
+    if (err.requestOptions.method != 'GET' || !_shouldRetry(err)) {
       return handler.next(err);
     }
 

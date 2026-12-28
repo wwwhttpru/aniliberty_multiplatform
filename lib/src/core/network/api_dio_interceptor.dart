@@ -51,7 +51,7 @@ class ApiDioInterceptor implements Interceptor {
     // When retry interceptor reached the maximum retry count,
     // it will pass the error to the next interceptor with [isRetry] equals to false.
     // That means we skip this condition.
-    if (err.requestOptions.isRetry) {
+    if (err.requestOptions.method != 'GET' || err.requestOptions.isRetry) {
       return handler.next(err);
     }
 
