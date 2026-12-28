@@ -37,6 +37,42 @@ void main() {
     await tester.tap(find.byType(AnimeScheduleGridItem));
     expect(scope.navigationInteractor.release, 'release-1');
   });
+  testWidgets(
+    'schedule and feed share an accessible rating and poster layout',
+    (tester) async {
+      final release = schedule.release.copyWith(
+        rating: const AnimeReleaseRating(votes: 12, average: 8.3),
+      );
+      final scope = _Scope();
+      await tester.pumpWidget(
+        discoveryHost<ReleasesContainerOutputScope>(
+          scope,
+          MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 132,
+                  height: 190,
+                  child: ReleaseGridItem(animeRelease: release),
+                ),
+                SizedBox(
+                  width: 132,
+                  height: 190,
+                  child: AnimeScheduleGridItem(
+                    animeSchedule: schedule.copyWith(release: release),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      expect(find.text('★ 8.3'), findsNWidgets(2));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('blocked releases have no direct play action', (tester) async {
     final blocked = schedule.copyWith(
       release: schedule.release.copyWith(isBlockedByGeo: true),

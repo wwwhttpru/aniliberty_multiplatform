@@ -28,6 +28,7 @@ PartyState _state({
 class _Connection implements PartyConnection {
   final incoming = StreamController<PartyEvent>(onCancel: () async {});
   final sent = <PartyState>[];
+  void Function(PartyEvent)? relay;
   final endings = <bool>[];
   Completer<void>? wait;
   PartyFailure? failure;
@@ -40,11 +41,13 @@ class _Connection implements PartyConnection {
     sent.add(state);
     if (wait case final pending?) await pending.future;
     if (failure case final error?) throw error;
+    relay?.call(PartyUpdated(state));
   }
 
   @override
   Future<void> close({bool endRoom = false}) async {
     endings.add(endRoom);
+    if (endRoom) relay?.call(const PartyEnded());
     // A canceled opening may close the transport before it has a listener.
     unawaited(incoming.close());
   }
@@ -179,6 +182,58 @@ Widget _panel(_Fixture fixture, {String? code, String? episodeId}) =>
     );
 
 void main() {
+  _scenario(
+    'two linked players agree on transport, episode changes and room closure',
+    (tester, host) async {
+      final guest = _Fixture();
+      host.connection.relay = guest.connection.incoming.add;
+      try {
+        await guest.controller.join('ABCDE');
+        guest.controller.attach('one', guest.player);
+        host.player
+          ..position = const Duration(seconds: 21)
+          ..speed = 1.5
+          ..playing = true;
+        host.controller.attach('one', host.player);
+        await host.controller.start('one');
+        await tester.pump();
+        expect(guest.player.position, host.player.position);
+        expect(guest.player.playing, isTrue);
+        expect(guest.player.speed, 1.5);
+
+        await host.player.pause();
+        await host.player.seekTo(const Duration(seconds: 32));
+        await tester.pump(_tick);
+        expect(guest.player.playing, isFalse);
+        expect(guest.player.position, host.player.position);
+
+        final next = _Player()..position = const Duration(seconds: 7);
+        host.controller
+          ..detach(host.player)
+          ..attach('two', next);
+        await tester.pump(_tick);
+        expect(guest.navigation, ['one', 'two']);
+        final following = _Player();
+        guest.controller
+          ..detach(guest.player)
+          ..attach('two', following);
+        await tester.pump(_tick);
+        expect(following.position, next.position);
+        expect(guest.connection.sent, isEmpty);
+
+        await host.controller.leave();
+        await tester.pump();
+        expect(guest.controller.code, isNull);
+        expect(host.connection.endings, [true]);
+        expect(guest.connection.endings, [false]);
+      } finally {
+        host.connection.relay = null;
+        guest.controller.dispose();
+        await tester.pump();
+      }
+    },
+  );
+
   _scenario('a room link previews the host but waits for explicit consent', (
     tester,
     f,
