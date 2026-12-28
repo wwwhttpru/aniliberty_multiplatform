@@ -1,69 +1,27 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/datasource_v2/datasource_v2.dart';
 import 'package:aniliberty_multiplatform/src/features/feed/feed.dart';
-import 'package:aniliberty_multiplatform/src/features/release/domain/domain.dart';
 import 'package:aniliberty_multiplatform/src/features/release/widget/common/common.dart';
-import 'package:aniliberty_multiplatform/src/features/release/widget/consumer/consumer.dart';
 import 'package:aniliberty_multiplatform/src/features/release/widget/scope/scope.dart';
-import 'package:aniliberty_multiplatform/src/features/release/widget/widget_model/widget_model.dart';
 import 'package:flutter/widgets.dart';
 
-class ReleasesLatestFeedList extends StatefulWidget {
-  const ReleasesLatestFeedList({super.key});
+class ReleasesLatestFeedList extends StatelessWidget {
+  final AnimeReleasesModel animeReleases;
 
-  @override
-  State<ReleasesLatestFeedList> createState() => _ReleasesLatestFeedListState();
-}
-
-class _ReleasesLatestFeedListState extends State<ReleasesLatestFeedList> {
-  late final IReleasesLatestWM _releasesLatestWM;
-
-  @override
-  void initState() {
-    super.initState();
-    _releasesLatestWM = ReleasesScope.releasesLatestWMOf(
-      context,
-      listen: false,
-    );
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) {
-        return;
-      }
-
-      _releasesLatestWM.read();
-    });
-  }
+  const ReleasesLatestFeedList(this.animeReleases, {super.key});
 
   @override
   Widget build(BuildContext context) => FeedCategoryItem(
     title: 'Новые эпизоды',
     subtitle: 'Самые новые и свежие эпизоды в любимой озвучке',
-    onTap: _releasesLatestWM.openAll,
-    child: ReleasesLatestStateBuilder(
-      builder: (context, state, _) => AnimateSwitchLayout(
-        child: state.maybeMap<Widget>(
-          orElse: () => const ProgressLayout(),
-          success: (success) => _SuccessLayout(success.releases),
-          error: (_) => ErrorLayout(onTap: _releasesLatestWM.read),
-        ),
-      ),
+    onTap: ReleasesScope.releasesLatestWMOf(context).openAll,
+    child: _HorizontalListLayout(
+      itemBuilder: (context, index) {
+        final value = animeReleases.releases[index];
+        return ReleaseGridItem(key: ValueKey(value.id), animeRelease: value);
+      },
+      itemCount: animeReleases.releases.length,
     ),
-  );
-}
-
-class _SuccessLayout extends StatelessWidget {
-  final AnimeReleasesModel animeReleases;
-
-  const _SuccessLayout(this.animeReleases);
-
-  @override
-  Widget build(BuildContext context) => _HorizontalListLayout(
-    itemBuilder: (context, index) {
-      final value = animeReleases.releases[index];
-      return ReleaseGridItem(key: ValueKey(value.id), animeRelease: value);
-    },
-    itemCount: animeReleases.releases.length,
   );
 }
 
