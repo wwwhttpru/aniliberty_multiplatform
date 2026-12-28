@@ -6,6 +6,7 @@ import 'package:aniliberty_multiplatform/src/datasource_v2/anime_catalog/referen
 import 'package:aniliberty_multiplatform/src/datasource_v2/anime_catalog/references_sorting_model.dart';
 import 'package:aniliberty_multiplatform/src/datasource_v2/anime_catalog/references_types_model.dart';
 import 'package:aniliberty_multiplatform/src/datasource_v2/anime_catalog/references_years_model.dart';
+import 'package:collection/collection.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'anime_catalog_references_model.freezed.dart';
@@ -35,23 +36,10 @@ abstract class ReferencesYearsValue with _$ReferencesYearsValue {
   }) = _ReferencesYearsValue;
 
   factory ReferencesYearsValue.fromYears(ReferencesYearsModel value) {
-    final from = value.years.firstOrNull;
-    final to = value.years.lastOrNull;
-
-    if (from == null || to == null) {
-      return ReferencesYearsValue(
-        fromYear: 1990,
-        toYear: DateTime.timestamp().year,
-      );
-    }
-
-    if (from >= to || to <= from) {
-      return ReferencesYearsValue(
-        fromYear: 1990,
-        toYear: DateTime.timestamp().year,
-      );
-    }
-
-    return ReferencesYearsValue(fromYear: from, toYear: to);
+    // The API can return the years in either order, or only one year.
+    return ReferencesYearsValue(
+      fromYear: value.years.minOrNull ?? 1990,
+      toYear: value.years.maxOrNull ?? DateTime.timestamp().year,
+    );
   }
 }
