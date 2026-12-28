@@ -27,19 +27,16 @@ class FranchiseContainerSM extends StateManager<FranchiseContainerState> {
     _onRouteNodeSub ??= _nodeReadable.stream
         .startWith(_nodeReadable.state)
         .distinct()
-        .listen((node) => unawaited(_onRouteNode(node)));
+        .listen(_onRouteNode);
 
     return Future<void>.value();
   }
 
   @override
   Future<void> close() async {
-    if (_onRouteNodeSub != null) {
-      await _onRouteNodeSub?.cancel();
-      _onRouteNodeSub = null;
-      // Queue an empty route tree after any pending holder creation.
-      await _onRouteNode(null);
-    }
+    await _onRouteNodeSub?.cancel();
+    _onRouteNodeSub = null;
+    _onRouteNode(null);
     return super.close();
   }
 
@@ -47,8 +44,8 @@ class FranchiseContainerSM extends StateManager<FranchiseContainerState> {
   ///
   ///  - Если маршрут существует, то создает скоуп холдер
   ///  - Если маршрута нету, то удаляет скоуп холдер
-  Future<void> _onRouteNode(navigation.RouteNode? routeNode) {
-    return handle((emit) async {
+  void _onRouteNode(navigation.RouteNode? routeNode) {
+    handle((emit) async {
       final nodes = <navigation.RouteNode>[];
 
       routeNode?.traverse(
