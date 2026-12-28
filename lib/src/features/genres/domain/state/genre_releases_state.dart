@@ -11,6 +11,16 @@ part 'genre_releases_state.freezed.dart';
 sealed class GenreReleasesState with _$GenreReleasesState {
   const GenreReleasesState._();
 
+  bool get isLoadingPrevious => maybeMap(
+    progress: (value) => value.requestingPrevious,
+    orElse: () => false,
+  );
+
+  bool get previousFailed => maybeMap(
+    error: (value) => value.requestingPrevious,
+    orElse: () => false,
+  );
+
   /// True when the screen is waiting for user action or after a flow has finished.
   bool get isIdle => maybeMap(orElse: () => false, idle: (_) => true);
 
@@ -25,6 +35,7 @@ sealed class GenreReleasesState with _$GenreReleasesState {
 
   /// Initial or post-flow state; no load in progress.
   const factory GenreReleasesState.idle({
+    @Default(1) int firstPage,
     @Default(<AnimeReleaseModel>[]) List<AnimeReleaseModel> release,
     @Default(AnimeCommonPaginationModel.initial)
     AnimeCommonPaginationModel pagination,
@@ -34,17 +45,22 @@ sealed class GenreReleasesState with _$GenreReleasesState {
   const factory GenreReleasesState.progress({
     required List<AnimeReleaseModel> release,
     required AnimeCommonPaginationModel pagination,
+    @Default(1) int firstPage,
+    @Default(false) bool requestingPrevious,
   }) = _ProgressGenreReleasesState;
 
   /// The last load succeeded; [release] and [pagination] are updated.
   const factory GenreReleasesState.success({
     required List<AnimeReleaseModel> release,
     required AnimeCommonPaginationModel pagination,
+    @Default(1) int firstPage,
   }) = _SuccessGenreReleasesState;
 
   /// The last load failed; [release] and [pagination] keep the previous values.
   const factory GenreReleasesState.error({
     required List<AnimeReleaseModel> release,
     required AnimeCommonPaginationModel pagination,
+    @Default(1) int firstPage,
+    @Default(false) bool requestingPrevious,
   }) = _ErrorGenreReleasesState;
 }

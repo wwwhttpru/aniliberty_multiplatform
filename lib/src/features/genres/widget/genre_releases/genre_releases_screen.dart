@@ -44,7 +44,6 @@ class _GenreReleasesScreenState extends State<GenreReleasesScreen> {
     super.dispose();
   }
 
-  // TODO(wwwhttpru): fix body layout
   @override
   Widget build(BuildContext context) => Scaffold(
     body: GenreReleasesStateBuilder(
@@ -83,6 +82,19 @@ class _GenreReleasesScreenState extends State<GenreReleasesScreen> {
                 animeReleases: state.release,
               ),
             ),
+            if (state.isProgress || state.isIdle)
+              const SliverToBoxAdapter(child: ProgressLayout())
+            else if (!state.pagination.isEndOfPage)
+              SliverToBoxAdapter(
+                child: Center(
+                  child: TextButton(
+                    onPressed: _genreReleasesWM.onScrollList,
+                    child: Text(
+                      state.isError ? 'Повторить загрузку' : 'Показать ещё',
+                    ),
+                  ),
+                ),
+              ),
             SliverPadding(
               padding: context.spacingAll.copyWith(top: 16),
               sliver: const SliverToBoxAdapter(),
@@ -95,7 +107,11 @@ class _GenreReleasesScreenState extends State<GenreReleasesScreen> {
 
   void _onScroll() {
     if (!_isBottom) return;
-    _genreReleasesWM.onScrollList();
+    final state = GenreReleasesScope.genreReleasesSMOf(
+      context,
+      listen: false,
+    ).state;
+    if (state.isSuccess) _genreReleasesWM.onScrollList();
   }
 
   bool get _isBottom {
