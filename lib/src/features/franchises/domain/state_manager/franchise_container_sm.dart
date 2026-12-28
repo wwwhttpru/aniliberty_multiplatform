@@ -4,14 +4,12 @@ import 'dart:collection';
 import 'package:aniliberty_multiplatform/src/features/features.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:yx_navigation/yx_navigation.dart' as navigation;
-import 'package:yx_scope/yx_scope.dart';
 import 'package:yx_state/yx_state.dart';
 
 typedef FranchiseContainerState = Map<String, FranchiseContainerHolder>;
 
 // TODO(wwwhttpru): Сделать базовую реализацию / общую с ReleaseContainerSM
-class FranchiseContainerSM extends StateManager<FranchiseContainerState>
-    implements AsyncLifecycle {
+class FranchiseContainerSM extends StateManager<FranchiseContainerState> {
   final FranchisesContainerOutputScope _parent;
   final navigation.RouteNodeReadable _nodeReadable;
   final FranchisesRoute _route;
@@ -25,7 +23,6 @@ class FranchiseContainerSM extends StateManager<FranchiseContainerState>
     required this._nodeReadable,
   }) : super(const {});
 
-  @override
   Future<void> init() {
     _onRouteNodeSub ??= _nodeReadable.stream
         .startWith(_nodeReadable.state)
@@ -36,9 +33,11 @@ class FranchiseContainerSM extends StateManager<FranchiseContainerState>
   }
 
   @override
-  Future<void> dispose() async {
+  Future<void> close() async {
     await _onRouteNodeSub?.cancel();
     _onRouteNodeSub = null;
+    _onRouteNode(null);
+    return super.close();
   }
 
   /// Собирает все маршруты открытые для релиза

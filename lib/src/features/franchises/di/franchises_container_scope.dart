@@ -108,12 +108,14 @@ class FranchisesContainerScope
     dispose: (dep) async => data.navigationContainer.unregister(dep),
   );
 
-  late final _franchiseContainerSM = asyncDep(
+  late final _franchiseContainerSM = rawAsyncDep(
     () => FranchiseContainerSM(
       route: _franchisesRoute.get,
       parent: this,
       nodeReadable: _navigationController.get,
     ),
+    init: (value) => value.init(),
+    dispose: (value) => value.close(),
   );
 
   late final _remoteDB = dep(
