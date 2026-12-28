@@ -12,6 +12,10 @@ abstract interface class IAuthNavigationInteractor {
   /// Otherwise, a new route is created and added to the navigation stack.
   void openLogin();
 
+  void openLinkDevice();
+
+  void openVerifyEmail();
+
   /// Closes the login screen.
   ///
   /// Removes the login route from the navigation stack if it exists.
@@ -59,6 +63,12 @@ class AuthNavigationInteractor implements IAuthNavigationInteractor {
 
   @override
   void openLogin() => _openRoute(_route.login);
+
+  @override
+  void openLinkDevice() => _openRoute(_route.linkDevice);
+
+  @override
+  void openVerifyEmail() => _openRoute(_route.verifyEmail);
 
   @override
   void closeLogin() => _closeRoute(_route.login);

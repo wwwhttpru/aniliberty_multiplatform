@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:aniliberty_multiplatform/src/features/video_player/widget/consumer/consumer.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/widget/scope/scope.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +12,9 @@ class FullScreenButton extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     return FullScreenStateBuilder(
       builder: (context, state) => IconButton(
+        tooltip: state.isFullscreen
+            ? 'Выйти из полноэкранного режима'
+            : 'На весь экран',
         onPressed: state.isFullscreenSupported
             ? () => _onToggle(context)
             : null,
@@ -27,6 +32,6 @@ class FullScreenButton extends StatelessWidget {
       context,
       listen: false,
     );
-    return wm.toggleFullscreen().ignore();
+    unawaited(wm.toggleFullscreen());
   }
 }

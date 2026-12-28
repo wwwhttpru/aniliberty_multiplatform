@@ -47,9 +47,10 @@ class EpisodeNodeSource extends StateManager<EpisodeNode> {
   Future<void> init() async {
     assert(_onNodeSub == null, 'onNodeSub must be null');
 
-    _onNodeSub ??= _nodeReadable.stream.whereType<RouteNode>().listen(
-      _onNode,
-    );
+    _onNodeSub = _nodeReadable.stream
+        .startWith(_nodeReadable.state)
+        .whereType<RouteNode>()
+        .listen(_onNode);
 
     return Future<void>.value();
   }
@@ -73,9 +74,9 @@ class EpisodeNodeSource extends StateManager<EpisodeNode> {
   /// 3. Creates input scopes for newly opened episodes
   /// 4. Removes input scopes for closed episodes
   /// 5. Emits the updated state
-  void _onNode(RouteNode node) => handle(
+  Future<void> _onNode(RouteNode node) => handle(
     (emit) async {
-      final nodes = <String>{};
+      final nodes = <String, String>{};
 
       // Traverse the route tree to collect all active episode IDs
       node.traverse(
@@ -86,7 +87,7 @@ class EpisodeNodeSource extends StateManager<EpisodeNode> {
             return false;
           }
 
-          nodes.add(episodeId);
+          nodes[_route.sessionId(episodeId, node.arguments)] = episodeId;
           return false;
         },
         predicate: (node) {
@@ -100,8 +101,9 @@ class EpisodeNodeSource extends StateManager<EpisodeNode> {
       final current = state.keys.toSet();
 
       // Calculate which episodes need to be created or removed
-      final needToCreate = nodes.difference(current);
-      final needToRemove = current.difference(nodes);
+      final sessions = nodes.keys.toSet();
+      final needToCreate = sessions.difference(current);
+      final needToRemove = current.difference(sessions);
 
       // If there's nothing to create or remove, skip state update
       if (needToCreate.isEmpty && needToRemove.isEmpty) {
@@ -111,11 +113,15 @@ class EpisodeNodeSource extends StateManager<EpisodeNode> {
       final newState = Map<String, EpisodeContainerInputScope>.from(state);
 
       // Remove input scopes for closed episodes
-      needToRemove.forEach(newState.remove);
+      for (final key in needToRemove) {
+        newState.remove(key)?.queuePlayback?.deactivate();
+      }
 
       // Create input scopes for newly opened episodes
       for (final key in needToCreate) {
-        final inputScope = _inputFactory.create(key);
+        final id = nodes[key];
+        if (id == null) continue;
+        final inputScope = _inputFactory.create(id, queued: key != id);
         newState[key] = inputScope;
       }
 

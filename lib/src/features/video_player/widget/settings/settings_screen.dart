@@ -1,7 +1,10 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/domain/domain.dart';
+import 'package:aniliberty_multiplatform/src/features/video_player/widget/component/playback_tools.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/widget/consumer/consumer.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/widget/scope/scope.dart';
+import 'package:aniliberty_multiplatform/src/features/video_player/widget/settings/browser_playback.dart';
+import 'package:aniliberty_multiplatform/src/features/video_player/widget/settings/playback_settings.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/widget/settings/quality_selector.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/widget/settings/shortcuts_list.dart';
 import 'package:material_ui/material_ui.dart';
@@ -94,16 +97,29 @@ class _SettingsContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Flexible(
     child: ListView(
-      physics: scrollController == null
-          ? const NeverScrollableScrollPhysics()
-          : null,
       controller: scrollController,
       padding: context.spacingH,
       shrinkWrap: scrollController == null,
       children: [
         QualitySelector(hls: episode.hls),
+        VideoPlayerControllerBuilder(
+          builder: (_, state, _) => state.isSuccess
+              ? BrowserPlaybackButtons.forCurrentVideo()
+              : const SizedBox.shrink(),
+        ),
+        VideoQualityStateBuilder(
+          builder: (_, state, _) => PlaybackTools(
+            stage: PlaybackStage.active,
+            episode: episode,
+            quality: state.qualityOrNull,
+          ),
+        ),
         const Divider(),
-        const ShortcutsList(),
+        const PlaybackSettings(),
+        if (!context.platformType.isMobile) ...const [
+          Divider(),
+          ShortcutsList(),
+        ],
       ],
     ),
   );

@@ -1,7 +1,8 @@
+import 'package:aniliberty_multiplatform/src/common/site_page.dart';
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/features/franchises/router/franchises_route.dart';
 import 'package:aniliberty_multiplatform/src/features/franchises/widget/widget.dart';
-import 'package:meta/meta.dart';
+import 'package:flutter/widgets.dart';
 import 'package:yx_navigation/yx_navigation.dart';
 import 'package:yx_navigation_flutter/yx_navigation_flutter.dart';
 
@@ -23,7 +24,10 @@ class FranchisesNavigationModule implements NavigationModule {
     RouteBuilderDeclaration(
       route: _route.franchises,
       routeBuilder: RouteBuilder.widget(
-        builder: (context, routeNode) => const FranchisesAllScreen(),
+        pageFactory: const PagesFactory<void>.custom(builder: _franchisesPage),
+        builder: (context, routeNode) => FranchisesAllScreen(
+          firstPage: sitePage(routeNode.arguments),
+        ),
       ),
     ),
     RouteBuilderDeclaration(
@@ -33,7 +37,7 @@ class FranchisesNavigationModule implements NavigationModule {
           final value = _route.getFranchiseIDFromMap(routeNode.arguments);
 
           if (value == null) {
-            throw ArgumentError.value(value, 'franchiseId');
+            return const FranchisesAllScreen();
           }
 
           return FranchiseScope(
@@ -44,6 +48,20 @@ class FranchisesNavigationModule implements NavigationModule {
       ),
     ),
   ];
+
+  // Page arguments normally form part of the navigator key. Keep the local
+  // search and filters mounted when moving back to the first page.
+  static Page<void> _franchisesPage(
+    BuildContext context,
+    RouteNode node,
+    LocalKey key,
+    Widget child,
+  ) => const AppMaterialPageFactory<void>()(
+    context,
+    node,
+    ValueKey(node.route),
+    child,
+  );
 
   @override
   Iterable<RouteNodeGuard> get guards => const [];

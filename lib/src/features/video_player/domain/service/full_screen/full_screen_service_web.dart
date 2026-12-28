@@ -2,13 +2,14 @@ import 'dart:async';
 import 'dart:js_interop';
 
 import 'package:aniliberty_multiplatform/src/features/video_player/domain/service/full_screen/i_full_screen_service.dart';
+import 'package:aniliberty_multiplatform/src/features/video_player/domain/service/full_screen/managed_full_screen_service.dart';
 import 'package:web/web.dart' as web;
 
 /// Creates an instance of FullScreenService for web platform
 IFullScreenService createFullScreenService() => FullScreenServiceWeb();
 
 /// FullScreenService implementation for web platform
-final class FullScreenServiceWeb implements IFullScreenService {
+final class FullScreenServiceWeb extends ManagedFullScreenService {
   final _fullscreenController = StreamController<bool>.broadcast();
   final _fullscreenSupportedController = StreamController<bool>.broadcast();
 
@@ -19,13 +20,15 @@ final class FullScreenServiceWeb implements IFullScreenService {
   Stream<bool> get fullscreenSupportedStream =>
       _fullscreenSupportedController.stream;
 
+  late final JSFunction _listener = _onFullscreenChange.toJS;
+
   FullScreenServiceWeb();
 
   @override
   Future<void> init() async => _startListenFullscreen();
 
   @override
-  Future<void> dispose() async {
+  Future<void> disposePlatform() async {
     _stopListenFullscreen();
     await _fullscreenController.close();
     await _fullscreenSupportedController.close();
@@ -35,7 +38,7 @@ final class FullScreenServiceWeb implements IFullScreenService {
     try {
       web.document.addEventListener(
         'fullscreenchange',
-        _onFullscreenChange.toJS,
+        _listener,
       );
     } on Object catch (error, stackTrace) {
       Zone.current.handleUncaughtError(error, stackTrace);
@@ -46,7 +49,7 @@ final class FullScreenServiceWeb implements IFullScreenService {
     try {
       web.document.removeEventListener(
         'fullscreenchange',
-        _onFullscreenChange.toJS,
+        _listener,
       );
     } on Object catch (error, stackTrace) {
       Zone.current.handleUncaughtError(error, stackTrace);
@@ -57,6 +60,7 @@ final class FullScreenServiceWeb implements IFullScreenService {
     // Update streams when state changes
     final currentFullscreen = isFullscreen;
     final currentSupported = isFullscreenSupported;
+    if (!currentFullscreen) onExternalExit();
     _fullscreenController.add(currentFullscreen);
     _fullscreenSupportedController.add(currentSupported);
   }
@@ -84,35 +88,12 @@ final class FullScreenServiceWeb implements IFullScreenService {
   }
 
   @override
-  Future<void> toggleFullscreen() async {
-    try {
-      final currentFullscreen = isFullscreen;
-      if (currentFullscreen) {
-        await exitFullscreen();
-        return;
-      }
-
-      await enterFullscreen();
-    } on Object catch (error, stackTrace) {
-      Zone.current.handleUncaughtError(error, stackTrace);
-    }
+  Future<void> enterPlatformFullscreen() async {
+    await web.document.documentElement?.requestFullscreen().toDart;
   }
 
   @override
-  Future<void> enterFullscreen() async {
-    try {
-      await web.document.documentElement?.requestFullscreen().toDart;
-    } on Object catch (error, stackTrace) {
-      Zone.current.handleUncaughtError(error, stackTrace);
-    }
-  }
-
-  @override
-  Future<void> exitFullscreen() async {
-    try {
-      await web.document.exitFullscreen().toDart;
-    } on Object catch (error, stackTrace) {
-      Zone.current.handleUncaughtError(error, stackTrace);
-    }
+  Future<void> exitPlatformFullscreen() async {
+    if (isFullscreen) await web.document.exitFullscreen().toDart;
   }
 }

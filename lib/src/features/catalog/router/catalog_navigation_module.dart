@@ -2,7 +2,7 @@ import 'package:aniliberty_multiplatform/src/common/widget/page/modal_bottom_she
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/features/catalog/router/catalog_route.dart';
 import 'package:aniliberty_multiplatform/src/features/catalog/widget/widget.dart';
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:yx_navigation/yx_navigation.dart';
 import 'package:yx_navigation_flutter/yx_navigation_flutter.dart'
     show PagesFactory, RouteBuilder, RouteBuilderDeclaration, RouteDeclaration;
@@ -32,7 +32,9 @@ class CatalogNavigationModule implements NavigationModule {
     RouteBuilderDeclaration(
       route: _route.catalogRelease,
       routeBuilder: RouteBuilder.widget(
-        builder: (context, routeNode) => const CatalogReleaseScreen(),
+        pageFactory: const PagesFactory<void>.custom(builder: _catalogPage),
+        builder: (context, routeNode) =>
+            CatalogReleaseScreen(arguments: routeNode.arguments),
       ),
     ),
     RouteBuilderDeclaration(
@@ -41,10 +43,27 @@ class CatalogNavigationModule implements NavigationModule {
         pageFactory: const PagesFactory<void>.custom(
           builder: _filterPage,
         ),
-        builder: (context, routeNode) => const CatalogFilterSheet(),
+        // The root sheet sits above the tab scaffold and its search button.
+        // Reuse the app's catalog holder outside the nested catalog outlet.
+        builder: (context, routeNode) =>
+            const CatalogScope(child: CatalogFilterSheet()),
       ),
     ),
   ];
+
+  // The default page key includes arguments. Keep keyboard focus while
+  // committing debounced searches to the route.
+  static Page<void> _catalogPage(
+    BuildContext context,
+    RouteNode routeNode,
+    LocalKey key,
+    Widget child,
+  ) => MaterialPage<void>(
+    key: ValueKey(routeNode.route.id),
+    name: routeNode.route.id,
+    arguments: routeNode.arguments,
+    child: child,
+  );
 
   static Page<void> _filterPage(
     BuildContext context,

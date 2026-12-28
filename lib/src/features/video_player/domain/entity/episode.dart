@@ -31,8 +31,15 @@ abstract class Episode with _$Episode {
 
     /// Link to the episode preview image
     required String? preview,
+
+    /// Alternate players supplied by the unrestricted episode or its release.
+    @Default(<AlternativePlayer>[]) List<AlternativePlayer> alternatives,
   }) = _Episode;
 }
+
+enum PlayerOrigin { youtube, rutube, external }
+
+typedef AlternativePlayer = ({PlayerOrigin origin, Uri destination});
 
 /// Represents a time range for skipping (e.g., opening or ending sequences).
 ///
@@ -48,3 +55,7 @@ abstract class Skips with _$Skips {
     required int stopSec,
   }) = _Skips;
 }
+
+/// Keeps fractional specials distinct from regular episodes.
+String formatOrdinal(double ordinal) =>
+    ordinal.toString().replaceFirst(RegExp(r'\.0$'), '');

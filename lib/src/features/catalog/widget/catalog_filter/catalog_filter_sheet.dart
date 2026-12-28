@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/datasource_v2/datasource_v2.dart';
 import 'package:aniliberty_multiplatform/src/features/catalog/domain/domain.dart';
@@ -22,11 +24,7 @@ class _CatalogFilterSheetState extends State<CatalogFilterSheet> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-
-      CatalogScope.catalogFilterWMOf(context, listen: false).readReferences();
-    });
+    CatalogScope.catalogFilterWMOf(context, listen: false).readReferences();
   }
 
   @override
@@ -48,24 +46,34 @@ class _FilterLayout extends StatelessWidget {
   const _FilterLayout();
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      Expanded(
-        child: ListView(
-          children: const [
-            _GenresFilter(),
-            _TypeFilter(),
-            _PublishStatusFilter(),
-            _SortingFilter(),
-            _ProductionStatusFilter(),
-            _SeasonFilter(),
-            _YearFilter(),
-            _AgeRatingFilter(),
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+    child: SafeArea(
+      top: false,
+      child: Form(
+        child: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                children: const [
+                  _GenresFilter(),
+                  _TypeFilter(),
+                  _PublishStatusFilter(),
+                  _SortingFilter(),
+                  _ProductionStatusFilter(),
+                  _SeasonFilter(),
+                  _YearFilter(),
+                  _AgeRatingFilter(),
+                ],
+              ),
+            ),
+            const _BottomLayout(),
           ],
         ),
       ),
-      const _BottomLayout(),
-    ],
+    ),
   );
 }
 
@@ -112,8 +120,7 @@ class _GenresFilter extends StatelessWidget {
 
   static const String title = 'Жанры';
   static const String subtitle =
-      'Укажите жанры, по которым будут отфильтрованы все наши релизы. '
-      'При выборе нескольких — будет использована комбинация';
+      'Выберите один жанр или сочетание нескольких жанров.';
 
   @override
   Widget build(BuildContext context) => CatalogFilterListItem(
@@ -137,9 +144,7 @@ class _TypeFilter extends StatelessWidget {
   const _TypeFilter();
 
   static const String title = 'Тип';
-  static const String subtitle =
-      'Укажите типы релизов, по которым '
-      'будут отфильтрованы все релизы';
+  static const String subtitle = 'Выберите один или несколько форматов.';
 
   @override
   Widget build(BuildContext context) => CatalogFilterListItem(
@@ -163,9 +168,7 @@ class _PublishStatusFilter extends StatelessWidget {
   const _PublishStatusFilter();
 
   static const String title = 'Статус выхода';
-  static const String subtitle =
-      'Укажите желаемые статусы выхода релиза, '
-      'по которым будут отфильтрованы все тайтлы в каталоге';
+  static const String subtitle = 'Показывать завершённые или выходящие релизы.';
 
   @override
   Widget build(BuildContext context) => CatalogFilterListItem(
@@ -189,9 +192,7 @@ class _SortingFilter extends StatelessWidget {
   const _SortingFilter();
 
   static const String title = 'Сортировка';
-  static const String subtitle =
-      'Укажите способ сортировки для отображения '
-      'всех тайтлов в каталоге';
+  static const String subtitle = 'Выберите порядок релизов в каталоге.';
 
   @override
   Widget build(BuildContext context) => CatalogFilterListItem(
@@ -215,9 +216,7 @@ class _ProductionStatusFilter extends StatelessWidget {
   const _ProductionStatusFilter();
 
   static const String title = 'Статус озвучки';
-  static const String subtitle =
-      'Укажите желаемые статусы озвучки релиза, по которым '
-      'будут отфильтрованы все тайтлы в каталоге';
+  static const String subtitle = 'Выберите подходящие этапы озвучки.';
 
   @override
   Widget build(BuildContext context) => CatalogFilterListItem(
@@ -241,9 +240,7 @@ class _SeasonFilter extends StatelessWidget {
   const _SeasonFilter();
 
   static const String title = 'Сезоны';
-  static const String subtitle =
-      'Укажите желаемые сезоны выхода релизов, '
-      'по которым будут отфильтрованы все тайтлы в каталоге';
+  static const String subtitle = 'Выберите сезоны премьеры.';
 
   @override
   Widget build(BuildContext context) => CatalogFilterListItem(
@@ -267,9 +264,7 @@ class _YearFilter extends StatelessWidget {
   const _YearFilter();
 
   static const String title = 'Период выхода';
-  static const String subtitle =
-      'Укажите года выхода релиза, по которым '
-      'будут отфильтрованы все тайтлы в каталоге';
+  static const String subtitle = 'Укажите диапазон годов выхода.';
 
   @override
   Widget build(BuildContext context) => CatalogFilterListItem(
@@ -293,9 +288,7 @@ class _AgeRatingFilter extends StatelessWidget {
   const _AgeRatingFilter();
 
   static const String title = 'Возрастной рейтинг';
-  static const String subtitle =
-      'Укажите допустимы возрастной рейтинг релизов, '
-      'по которым будут отфильтрованы все тайтлы';
+  static const String subtitle = 'Выберите допустимые возрастные рейтинги.';
 
   @override
   Widget build(BuildContext context) => CatalogFilterListItem(
@@ -343,8 +336,14 @@ class _BottomLayout extends StatelessWidget {
     ),
   );
 
-  void _onApplyTap(BuildContext context) =>
-      CatalogScope.catalogFilterWMOf(context).apply();
+  void _onApplyTap(BuildContext context) {
+    final invalid = Form.of(context).validateGranularly().firstOrNull;
+    if (invalid != null) {
+      unawaited(Scrollable.ensureVisible(invalid.context, alignment: 0.5));
+      return;
+    }
+    CatalogScope.catalogFilterWMOf(context).apply();
+  }
 
   void _onResetTap(BuildContext context) =>
       CatalogScope.catalogFilterWMOf(context).reset();

@@ -1,6 +1,5 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/features/auth/data/datasource/auth_local_db.dart';
-import 'package:aniliberty_multiplatform/src/features/auth/data/model/auth_token.dart';
 import 'package:dio/dio.dart';
 
 /// {@template auth_interceptor}
@@ -31,58 +30,59 @@ final class AuthInterceptor extends QueuedInterceptor {
     return Future<void>.value();
   }
 
-  @override
-  Future<dynamic> onRequest(
-    RequestOptions options,
-    RequestInterceptorHandler handler,
-  ) async {
-    final currentToken = await _localDB.readToken();
-    final headers = _tokenHeader(currentToken);
-    options.headers.addAll(headers);
-    return handler.next(options);
-  }
+  /// Pins deferred work and retries to their original session.
+  static const sessionKey = 'authSession';
 
   @override
-  Future<dynamic> onResponse(
-    Response<dynamic> response,
-    ResponseInterceptorHandler handler,
-  ) async {
-    final currentToken = await _localDB.readToken();
-    if (currentToken == null || !_shouldRefresh(response)) {
-      return handler.next(response);
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    final session = _localDB.session;
+    final expected = options.extra[sessionKey];
+    if (expected != null && !identical(session, expected)) {
+      handler.reject(
+        DioException.requestCancelled(
+          requestOptions: options,
+          reason: 'Session changed',
+        ),
+      );
+      return;
     }
-
-    await _localDB.deleteToken();
-    return handler.next(response);
+    options.extra[sessionKey] = session;
+    final token = _localDB.currentToken;
+    if (token != null) {
+      options.headers['Authorization'] = 'Bearer ${token.token}';
+    }
+    handler.next(options);
   }
 
   @override
-  Future<dynamic> onError(
+  Future<void> onError(
     DioException err,
     ErrorInterceptorHandler handler,
   ) async {
-    final response = err.response;
-    final currentToken = await _localDB.readToken();
-    if (response == null || currentToken == null || !_shouldRefresh(response)) {
-      return handler.next(err);
+    final request = err.requestOptions;
+    final session = _localDB.session;
+    final active = identical(request.extra[sessionKey], session);
+    final status = err.response?.statusCode;
+    // Missing timecodes (404) and restricted operations (403) are not logout.
+    final deniedProfile =
+        status == 403 && request.path == '/accounts/users/me/profile';
+    final unauthorized =
+        status == 401 && !request.path.startsWith('/accounts/otp/');
+    final expired = unauthorized || deniedProfile;
+    if (active && expired && _localDB.currentToken != null) {
+      try {
+        await _localDB.deleteToken(session: session);
+      } on Exception catch (error, stack) {
+        handler.next(
+          DioException(
+            requestOptions: request,
+            error: error,
+            stackTrace: stack,
+          ),
+        );
+        return;
+      }
     }
-
-    await _localDB.deleteToken();
-    return handler.next(err);
+    handler.next(err);
   }
-
-  Map<String, String> _tokenHeader(AuthToken? token) {
-    final value = token?.token;
-    if (value == null) {
-      return const <String, String>{};
-    }
-    return {'Authorization': 'Bearer $value'};
-  }
-
-  bool _shouldRefresh(
-    Response<Object?> response,
-  ) => switch (response.statusCode) {
-    401 || 403 || 404 => true,
-    _ => false,
-  };
 }

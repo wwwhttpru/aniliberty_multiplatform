@@ -5,9 +5,6 @@ import 'package:meta/meta.dart';
 /// Widget model for the profile screen
 /// {@endtemplate}
 abstract interface class IProfileWM {
-  /// Open profile screen
-  void openProfile();
-
   /// Log out user
   void logOut();
 
@@ -29,11 +26,6 @@ class ProfileWM implements IProfileWM {
     required this._profileSM,
     required this._logOutSM,
   });
-
-  @override
-  void openProfile() {
-    // TODO(wwwhttpru): Implement open profile screen
-  }
 
   @override
   void read() => _profileSM.read();

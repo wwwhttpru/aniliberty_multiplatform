@@ -426,7 +426,7 @@ class AppContainerScope extends DataScopeContainer<AppContainerInputScope>
         catalogRoute: CatalogRoute(catalogTab: _appRoute.get.catalogTab),
         navigationContainer: navigationScope.moduleNavigationContainer,
         releasesNavigationInteractor: releases.navigationInteractor,
-        routeResolver: RouteNodeResolver.id(route: _appRoute.get.catalogTab),
+        routeResolver: RouteNodeResolver.id(route: _appRoute.get.root),
       );
     },
   );
@@ -532,9 +532,16 @@ class AppContainerScope extends DataScopeContainer<AppContainerInputScope>
         throw Exception('Settings feature is not initialized');
       }
 
+      final auth = ArgumentError.checkNotNull(
+        _authContainerHolder.get.scope,
+        'auth',
+      );
       return VideoPlayerContainerInputScope(
+        queueStorage: appDatabase.episodeQueue,
+        historyFactory: auth.historyFactory,
         appNetwork: appNetwork,
         videoQualitySM: settings.videoQualitySM,
+        playbackSM: settings.playbackSM,
         navigationContainer: navigationScope.moduleNavigationContainer,
         routeResolver: RouteNodeResolver.id(route: _appRoute.get.root),
       );

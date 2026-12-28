@@ -1,11 +1,16 @@
 import 'dart:async';
 
 import 'package:aniliberty_multiplatform/src/features/catalog/domain/domain.dart';
+import 'package:aniliberty_multiplatform/src/features/catalog/domain/entity/catalog_link.dart';
 import 'package:aniliberty_multiplatform/src/features/release/release.dart';
 import 'package:meta/meta.dart';
-import 'package:rxdart/rxdart.dart';
 
 abstract interface class ICatalogReleaseWM {
+  void cancelPendingSearch();
+  void openPage(CatalogFilterEntity filter, int page);
+  void onPrevious();
+  void onFirst();
+
   /// Возвращает текст поиска
   String get search;
 
@@ -34,15 +39,15 @@ final class CatalogReleaseWM implements ICatalogReleaseWM {
   /// Текущий фильтр
   CatalogFilterEntity _filter;
 
-  /// Search
-  StreamController<String>? _searchQueryController;
-  StreamSubscription<String>? _searchQuerySubscription;
+  int? _requestedPage;
+  Timer? _debounce;
+  String? _pendingQuery;
 
   /// Подписка на изменение фильтра
   StreamSubscription<CatalogFilterState>? _catalogFilterSub;
 
   @override
-  String get search => _catalogFilterSM.state.filter.search ?? '';
+  String get search => _pendingQuery ?? _filter.search ?? '';
 
   CatalogReleaseWM({
     required this._catalogNavigationInteractor,
@@ -54,16 +59,11 @@ final class CatalogReleaseWM implements ICatalogReleaseWM {
 
   /// Initializes the interactor.
   @mustCallSuper
-  Future<void> initialize() {
+  Future<void> init() {
     assert(
       _catalogFilterSub == null,
       'Catalog filter subscription must be null',
     );
-
-    _searchQueryController = StreamController<String>.broadcast();
-    _searchQuerySubscription = _searchQueryController?.stream
-        .debounceTime(const Duration(milliseconds: 300))
-        .listen(_onSearch);
 
     _catalogFilterSub ??= _catalogFilterSM.stream.listen(_onCatalogFilter);
     return Future<void>.value();
@@ -71,21 +71,39 @@ final class CatalogReleaseWM implements ICatalogReleaseWM {
 
   /// Closes the interactor.
   @mustCallSuper
-  Future<void> close() async {
+  Future<void> dispose() async {
     assert(
       _catalogFilterSub != null,
       'Catalog filter subscription must not be null',
     );
 
+    cancelPendingSearch();
     await _catalogFilterSub?.cancel();
     _catalogFilterSub = null;
-
-    await _searchQuerySubscription?.cancel();
-    _searchQuerySubscription = null;
-
-    await _searchQueryController?.close();
-    _searchQueryController = null;
   }
+
+  @override
+  void cancelPendingSearch() {
+    _debounce?.cancel();
+    _debounce = null;
+    _pendingQuery = null;
+  }
+
+  @override
+  void openPage(CatalogFilterEntity filter, int page) {
+    if (_filter == filter && _requestedPage == page) return;
+    cancelPendingSearch();
+    _requestedPage = page;
+    _filter = filter;
+    unawaited(_catalogFilterSM.restore(filter));
+    unawaited(_catalogReleaseSM.onRefresh(filter, firstPage: page));
+  }
+
+  @override
+  void onPrevious() => unawaited(_catalogReleaseSM.onPrevious(_filter));
+
+  @override
+  void onFirst() => _applyFilter(_filter);
 
   @override
   void onReadReleases() {
@@ -94,29 +112,41 @@ final class CatalogReleaseWM implements ICatalogReleaseWM {
       return;
     }
 
-    _catalogReleaseSM.onPagination(_filter);
+    unawaited(_catalogReleaseSM.onPagination(_filter));
   }
 
   @override
   void onScrollList() {
-    if (!_catalogReleaseSM.state.isIdle) {
+    if (!_catalogReleaseSM.state.isSuccess) {
       return;
     }
 
-    _catalogReleaseSM.onPagination(_filter);
+    unawaited(_catalogReleaseSM.onPagination(_filter));
   }
 
   @override
-  void onTapOpenFilter() => _catalogNavigationInteractor.openFilter();
+  void onTapOpenFilter() {
+    _applyPendingQuery();
+    unawaited(_catalogFilterSM.beginEdit());
+    _catalogNavigationInteractor.openFilter();
+  }
 
   @override
   void onSearch(String value) {
-    final newSearch = value.trim();
-    if (search == newSearch) {
-      return;
-    }
+    final query = value.trim();
+    if (query == search) return;
+    _debounce?.cancel();
+    _pendingQuery = query;
+    _debounce = Timer(const Duration(milliseconds: 300), _applyPendingQuery);
+  }
 
-    _searchQueryController?.add(newSearch);
+  void _applyPendingQuery() {
+    _debounce?.cancel();
+    final query = _pendingQuery;
+    if (query == null) return;
+    _pendingQuery = null;
+    if (query == search) return;
+    unawaited(_catalogFilterSM.searchUpdate(query));
   }
 
   void _onCatalogFilter(CatalogFilterState state) {
@@ -124,15 +154,16 @@ final class CatalogReleaseWM implements ICatalogReleaseWM {
       return;
     }
 
-    // Обновляем фильтр
-    _filter = state.filter;
-    _catalogReleaseSM.onRefresh(_filter);
+    _applyFilter(state.filter);
   }
 
-  void _onSearch(String value) {
-    _catalogFilterSM
-      ..searchUpdate(value)
-      ..submit();
+  void _applyFilter(CatalogFilterEntity filter) {
+    _filter = filter;
+    _requestedPage = 1;
+    _catalogNavigationInteractor.updateArguments(
+      CatalogLink.fromFilter(filter).arguments,
+    );
+    unawaited(_catalogReleaseSM.onRefresh(filter));
   }
 
   @override

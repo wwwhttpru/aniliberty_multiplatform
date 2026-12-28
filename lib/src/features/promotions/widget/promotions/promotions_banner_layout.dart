@@ -27,34 +27,25 @@ class _PromotionsBannerLayoutState extends State<PromotionsBannerLayout> {
       listen: false,
     );
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) {
-        return;
-      }
-
-      _promotionsWM.read();
-    });
+    _promotionsWM.read();
   }
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 320,
-    child: PromotionsStateBuilder(
-      builder: (context, state, _) => state.map(
-        idle: (_) => const _ProgressLayout(),
-        progress: (_) => const _ProgressLayout(),
-        success: (value) => _SuccessLayout(value.mediaPromotions),
+  Widget build(BuildContext context) => PromotionsStateBuilder(
+    builder: (context, state, _) {
+      final child = state.map<Widget?>(
+        idle: (_) => const ProgressLayout(),
+        progress: (_) => const ProgressLayout(),
+        success: (value) {
+          if (value.mediaPromotions.promotions.isEmpty) return null;
+          return _SuccessLayout(value.mediaPromotions);
+        },
         error: (_) => ErrorLayout(onTap: _promotionsWM.read),
-      ),
-    ),
+      );
+      if (child == null) return const SizedBox.shrink();
+      return SizedBox(height: 320, child: child);
+    },
   );
-}
-
-class _ProgressLayout extends StatelessWidget {
-  const _ProgressLayout();
-
-  @override
-  Widget build(BuildContext context) => const ProgressLayout();
 }
 
 class _SuccessLayout extends StatefulWidget {
@@ -67,22 +58,22 @@ class _SuccessLayout extends StatefulWidget {
 }
 
 class _SuccessLayoutState extends State<_SuccessLayout> {
-  late final PageController _controller;
-  late Timer _autoScrollTimer;
+  final _controller = PageController();
+  Timer? _timer;
+  int _current = 0;
+  bool _paused = false;
+
+  int get _count => widget.mediaPromotions.promotions.length;
 
   @override
-  void initState() {
-    super.initState();
-    _controller = PageController();
-    _autoScrollTimer = Timer.periodic(
-      const Duration(seconds: 5),
-      (_) => _onAutoScroll(),
-    );
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _resetTimer();
   }
 
   @override
   void dispose() {
-    _autoScrollTimer.cancel();
+    _timer?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -93,141 +84,110 @@ class _SuccessLayoutState extends State<_SuccessLayout> {
     children: [
       PageView.builder(
         controller: _controller,
-        itemCount: widget.mediaPromotions.promotions.length,
+        itemCount: _count,
+        onPageChanged: _onPageChanged,
         itemBuilder: (context, index) {
-          final value = widget.mediaPromotions.promotions[index];
+          final value = widget.mediaPromotions.promotions.elementAtOrNull(
+            index,
+          );
+          if (value == null) return null;
           return PromotionBannerItem(
             key: ValueKey(value.id),
             mediaPromotion: value,
           );
         },
       ),
-      Positioned(
-        bottom: 24,
-        right: 24,
-        child: _Buttons(onLeftTap: _onLeftTap, onRightTap: _onRightTap),
-      ),
+      if (_count > 1)
+        Positioned(
+          bottom: 4,
+          left: 8,
+          right: 8,
+          child: Row(
+            children: [
+              if (!MediaQuery.disableAnimationsOf(context))
+                IconButton(
+                  tooltip: _paused ? 'Продолжить показ' : 'Приостановить показ',
+                  color: Colors.white,
+                  onPressed: _togglePause,
+                  icon: Icon(_paused ? Icons.play_arrow : Icons.pause),
+                ),
+              const Spacer(),
+              IconButton(
+                tooltip: 'Предыдущее промо',
+                color: Colors.white,
+                onPressed: _previous,
+                icon: const Icon(Icons.chevron_left),
+              ),
+              PopupMenuButton<int>(
+                tooltip: 'Выбрать промо',
+                onSelected: _goTo,
+                itemBuilder: (context) => [
+                  for (final (index, item)
+                      in widget.mediaPromotions.promotions.indexed)
+                    PopupMenuItem(
+                      value: index,
+                      child: Text(
+                        item.title ?? item.urlLabel ?? 'Промо ${index + 1}',
+                      ),
+                    ),
+                ],
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Text(
+                    '${_current + 1} / $_count',
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Следующее промо',
+                color: Colors.white,
+                onPressed: _next,
+                icon: const Icon(Icons.chevron_right),
+              ),
+            ],
+          ),
+        ),
     ],
   );
 
-  void _resetAutoScrollTimer() {
-    _autoScrollTimer.cancel();
-    _autoScrollTimer = Timer.periodic(
-      const Duration(seconds: 5),
-      (_) => _onAutoScroll(),
-    );
+  void _togglePause() {
+    setState(() => _paused = !_paused);
+    _resetTimer();
   }
 
-  void _onAutoScroll() {
-    if (!_controller.hasClients || !mounted) {
+  void _resetTimer() {
+    _timer?.cancel();
+    if (_count < 2 || _paused || MediaQuery.disableAnimationsOf(context)) {
       return;
     }
+    _timer = Timer(const Duration(seconds: 5), _next);
+  }
 
-    final length = widget.mediaPromotions.promotions.length;
-    final currentIndex = _controller.page?.round() ?? 0;
+  void _onPageChanged(int index) {
+    setState(() => _current = index);
+    _resetTimer();
+  }
 
-    if (currentIndex == length - 1) {
+  void _previous() => _goTo((_current - 1) % _count);
+
+  void _next() {
+    if (!mounted) return;
+    _goTo((_current + 1) % _count);
+  }
+
+  void _goTo(int index) {
+    if (!_controller.hasClients) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.jumpToPage(index);
+      return;
+    }
+    unawaited(
       _controller.animateToPage(
-        0,
+        index,
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeInOut,
-      );
-      return;
-    }
-
-    _controller.animateToPage(
-      currentIndex + 1,
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeInOut,
-    );
-  }
-
-  void _onLeftTap() {
-    if (!_controller.hasClients) {
-      return;
-    }
-
-    _resetAutoScrollTimer();
-    final length = widget.mediaPromotions.promotions.length;
-    final currentIndex = _controller.page?.round() ?? 0;
-
-    if (currentIndex == 0) {
-      _controller.animateToPage(
-        length - 1,
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeInOut,
-      );
-      return;
-    }
-
-    _controller.animateToPage(
-      currentIndex - 1,
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeInOut,
-    );
-  }
-
-  void _onRightTap() {
-    if (!_controller.hasClients) {
-      return;
-    }
-
-    _resetAutoScrollTimer();
-    final length = widget.mediaPromotions.promotions.length;
-    final currentIndex = _controller.page?.round() ?? 0;
-
-    if (currentIndex == length - 1) {
-      _controller.animateToPage(
-        0,
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeInOut,
-      );
-      return;
-    }
-
-    _controller.animateToPage(
-      currentIndex + 1,
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeInOut,
-    );
-  }
-}
-
-class _Buttons extends StatelessWidget {
-  final VoidCallback onLeftTap;
-  final VoidCallback onRightTap;
-
-  const _Buttons({required this.onLeftTap, required this.onRightTap});
-
-  @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      _Button(icon: Icons.chevron_left, onTap: onLeftTap),
-      const SizedBox(width: 4),
-      _Button(icon: Icons.chevron_right, onTap: onRightTap),
-    ],
-  );
-}
-
-class _Button extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback onTap;
-
-  const _Button({required this.icon, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) => IconButton.filledTonal(
-    style: IconButton.styleFrom(
-      minimumSize: const Size.square(36),
-      fixedSize: const Size.square(36),
-      padding: EdgeInsets.zero,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(8)),
       ),
-      foregroundColor: Colors.white,
-      backgroundColor: const Color(0x1affffff),
-    ),
-    icon: Icon(icon, size: 20),
-    onPressed: onTap,
-  );
+    );
+  }
 }

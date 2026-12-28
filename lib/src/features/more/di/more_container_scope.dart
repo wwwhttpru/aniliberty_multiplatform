@@ -71,7 +71,7 @@ class MoreContainerScope extends DataScopeContainer<MoreContainerInputScope>
   @override
   List<Set<AsyncDep<Object?>>> get initializeQueue => [
     {_controller},
-    {_navigationModule, _urlLauncher},
+    {_navigationModule},
   ];
 
   MoreContainerScope({required super.data});
@@ -90,21 +90,15 @@ class MoreContainerScope extends DataScopeContainer<MoreContainerInputScope>
     dispose: (value) => value.close(),
   );
 
-  /// {@macro url_launcher}
-  late final _urlLauncher = rawAsyncDep<UrlLauncherStateManager>(
-    UrlLauncherStateManager.new,
-    init: (_) => Future<void>.value(),
-    dispose: (value) => value.close(),
-  );
-
   /// {@macro more_wm}
   late final _moreWM = dep<IMoreWM>(
     () => MoreWM(
+      controller: _controller.get,
+      route: _route.get,
       authNavigationInteractor: data.authNavigationInteractor,
       settingsNavigationInteractor: data.settingsNavigationInteractor,
       appStatusNavigationInteractor: data.appStatusNavigationInteractor,
       appUrlConfig: data.appUrlConfig,
-      urlLauncher: _urlLauncher.get,
     ),
   );
 

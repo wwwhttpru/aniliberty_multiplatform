@@ -178,16 +178,16 @@ final class HostNavigationContainer implements ModuleNavigationContainer {
   /// - Disposes the router configuration and cleans up resources
   ///
   /// Throws [StateError] if the container is not initialized.
-  void dispose() {
+  Future<void> dispose() {
     if (!isInitialized) {
       throw StateError('Navigation container not initialized');
     }
 
     final name = _hostModule.name;
-    _attachedModules.values.forEach(_detachModule);
-    _detachModule(_hostModule);
+    // Detaching removes the entry, including the host itself.
+    _attachedModules.values.toList().reversed.forEach(_detachModule);
     _guardSync.add(GuardSyncReason(message: 'Dispose module: $name'));
-    _detachRouterConfig();
+    return _detachRouterConfig();
   }
 
   /// Attaches a navigation module to the container.
@@ -243,7 +243,7 @@ final class HostNavigationContainer implements ModuleNavigationContainer {
     assert(_routerConfig == null, 'Router config already attached');
 
     final backButtonDispatcher = RootBackButtonDispatcher();
-    const serialization = PrettyUriStateSerialization();
+    final serialization = _hostModule.routeSerialization;
     final informationParser = YxRouteInformationParser(
       stateManager: _stateManager,
       serialization: serialization,
@@ -284,9 +284,9 @@ final class HostNavigationContainer implements ModuleNavigationContainer {
   /// Cleans up all router resources and resets the router config to null.
   ///
   /// Throws [AssertionError] if router config is not attached.
-  void _detachRouterConfig() {
-    assert(_routerConfig != null, 'Router config not attached');
-    _routerConfig?.dispose();
+  Future<void> _detachRouterConfig() async {
+    final config = _routerConfig;
     _routerConfig = null;
+    await config?.dispose();
   }
 }

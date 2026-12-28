@@ -1,5 +1,9 @@
+import 'dart:async';
+
+import 'package:aniliberty_multiplatform/src/common/widget/open_external_link.dart';
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/datasource_v2/datasource_v2.dart';
+import 'package:aniliberty_multiplatform/src/features/video_content/widget/player/video_preview.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// {@template video_content_grid_item}
@@ -9,13 +13,9 @@ class VideoContentGridItem extends StatelessWidget {
   /// Video content model to display
   final MediaVideoContentModel videoContent;
 
-  /// Callback function to be called when the item is tapped
-  final VoidCallback onTap;
-
   /// {@macro video_content_grid_item}
   const VideoContentGridItem({
     required this.videoContent,
-    required this.onTap,
     super.key,
   });
 
@@ -25,14 +25,39 @@ class VideoContentGridItem extends StatelessWidget {
     shape: context.resolver.cardShape,
     clipBehavior: Clip.antiAlias,
     child: InkWell(
-      onTap: onTap,
+      onTap: () => showVideoPreview(context, videoContent),
       borderRadius: context.resolver.cardBorderRadius,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(child: _Poster(videoContent.image)),
+          Expanded(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                _Poster(videoContent.image),
+                if (showDesktopVideoSource)
+                  Align(
+                    alignment: Alignment.topRight,
+                    child: IconButton.filledTonal(
+                      tooltip: 'Открыть в источнике',
+                      onPressed: () => _openSource(context),
+                      icon: const Icon(Icons.open_in_new),
+                    ),
+                  ),
+                const Center(
+                  child: Icon(
+                    Icons.play_circle_fill,
+                    size: 46,
+                    color: Colors.white,
+                    shadows: [Shadow(blurRadius: 6)],
+                  ),
+                ),
+              ],
+            ),
+          ),
           _Description(
             title: videoContent.title,
+            origin: videoContent.origin.title,
             views: videoContent.views,
             comments: videoContent.comments,
           ),
@@ -40,6 +65,11 @@ class VideoContentGridItem extends StatelessWidget {
       ),
     ),
   );
+
+  void _openSource(BuildContext context) {
+    final source = Uri.tryParse(videoContent.url);
+    if (source != null) unawaited(openExternalLink(context, source));
+  }
 }
 
 /// Poster image widget for video content.
@@ -62,6 +92,7 @@ class _Poster extends StatelessWidget {
 class _Description extends StatelessWidget {
   /// Video content title
   final String title;
+  final String origin;
 
   /// Number of views
   final int? views;
@@ -71,6 +102,7 @@ class _Description extends StatelessWidget {
 
   const _Description({
     required this.title,
+    required this.origin,
     required this.views,
     required this.comments,
   });
@@ -84,6 +116,12 @@ class _Description extends StatelessWidget {
       spacing: 8,
       children: [
         _Title(text: title),
+        Text(
+          origin,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
         _ViewsAndCommentsInfo(
           comments: comments?.toString() ?? '-',
           views: views?.toString() ?? '-',

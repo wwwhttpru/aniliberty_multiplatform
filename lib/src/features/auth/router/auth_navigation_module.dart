@@ -2,6 +2,8 @@ import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/features/auth/domain/domain.dart';
 import 'package:aniliberty_multiplatform/src/features/auth/router/auth_guard.dart';
 import 'package:aniliberty_multiplatform/src/features/auth/router/auth_route.dart';
+import 'package:aniliberty_multiplatform/src/features/auth/widget/otp/otp_link_device_screen.dart';
+import 'package:aniliberty_multiplatform/src/features/auth/widget/verify_email/verify_email_screen.dart';
 import 'package:aniliberty_multiplatform/src/features/auth/widget/widget.dart';
 import 'package:yx_navigation/yx_navigation.dart';
 import 'package:yx_navigation_flutter/yx_navigation_flutter.dart';
@@ -32,6 +34,19 @@ class AuthNavigationModule implements NavigationModule {
 
   @override
   Iterable<RouteDeclaration> get declarations => [
+    RouteBuilderDeclaration(
+      route: _route.verifyEmail,
+      routeBuilder: RouteBuilder.widget(
+        pageFactory: const AppMaterialPageFactory<void>(fullscreenDialog: true),
+        builder: (context, routeNode) => const VerifyEmailScreen(),
+      ),
+    ),
+    RouteBuilderDeclaration(
+      route: _route.linkDevice,
+      routeBuilder: RouteBuilder.widget(
+        builder: (context, routeNode) => const OtpLinkDeviceScreen(),
+      ),
+    ),
     RouteBuilderDeclaration(
       route: _route.login,
       routeBuilder: RouteBuilder.widget(

@@ -19,39 +19,30 @@ class VideoQualitySM extends StateManager<VideoQualityState> {
   ///
   /// Fetches the saved video quality preference from the repository and
   /// updates the state accordingly. Handles loading, success, and error states.
-  void read() {
-    handle(
-      (emit) async {
-        emit(const VideoQualityState.progress());
-        try {
-          final quality = await _repository.readVideoQuality();
-          emit(VideoQualityState.success(quality: quality));
-        } on Object catch (error, stackTrace) {
-          emit(const VideoQualityState.error());
-          addError(error, stackTrace);
-        }
-      },
-      identifier: 'read',
-    );
-  }
+  Future<void> read() => handle(
+    (emit) async {
+      emit(const VideoQualityState.progress());
+      try {
+        final quality = await _repository.readVideoQuality();
+        emit(VideoQualityState.success(quality: quality));
+      } on Object catch (error, stackTrace) {
+        emit(const VideoQualityState.error());
+        addError(error, stackTrace);
+      }
+    },
+    identifier: 'read',
+  );
 
   /// Selects a video quality.
   ///
   /// Updates the state to reflect the selected quality.
   ///
   /// [quality] - The video quality to select
-  void selectQuality(VideoQuality quality) {
-    handle(
-      (emit) async {
-        emit(const VideoQualityState.progress());
-        try {
-          emit(VideoQualityState.success(quality: quality));
-        } on Object catch (error, stackTrace) {
-          emit(const VideoQualityState.error());
-          addError(error, stackTrace);
-        }
-      },
-      identifier: 'selectQuality',
-    );
-  }
+  Future<void> selectQuality(VideoQuality quality) => handle(
+    (emit) async {
+      _repository.selectVideoQuality(quality);
+      emit(VideoQualityState.success(quality: quality));
+    },
+    identifier: 'selectQuality',
+  );
 }

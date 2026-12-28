@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:aniliberty_multiplatform/src/datasource_v2/datasource_v2.dart';
 import 'package:aniliberty_multiplatform/src/features/catalog/domain/domain.dart';
 
@@ -135,7 +137,7 @@ class CatalogFilterWM implements ICatalogFilterWM {
       return;
     }
 
-    _catalogFilterSM.submit();
+    unawaited(_catalogFilterSM.submit());
     _catalogNavigationInteractor.closeFilter();
   }
 
@@ -145,7 +147,7 @@ class CatalogFilterWM implements ICatalogFilterWM {
       return;
     }
 
-    _catalogFilterSM.reset();
+    unawaited(_catalogFilterSM.reset());
     _catalogNavigationInteractor.closeFilter();
   }
 }

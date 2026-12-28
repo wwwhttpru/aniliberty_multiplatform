@@ -59,7 +59,7 @@ class _ForgetPasswordForm extends StatelessWidget {
     final theme = Theme.of(context);
     final snackBar = SnackBar(
       content: Text(
-        'Письмо отправлено',
+        'Если адрес зарегистрирован, на него придёт письмо с кодом.',
         style: theme.textTheme.bodyMedium?.copyWith(
           color: theme.colorScheme.onPrimaryContainer,
         ),

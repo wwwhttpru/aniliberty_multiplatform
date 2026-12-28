@@ -51,27 +51,11 @@ final class EpisodesWM implements IEpisodesWM {
 
   @override
   void switchToNextEpisode() {
-    final state = _episodeSM.state;
-    if (state.isProgress) {
+    if (_episodeSM.queuePlayback case final playlist?) {
+      playlist.playNext();
       return;
     }
-
-    final current = state.episodeOrNull;
-    final episodes = state.releaseOrNull?.episodes;
-    if (episodes == null || current == null) {
-      return;
-    }
-
-    final currentIndex = episodes.indexOf(current);
-    if (currentIndex == -1) {
-      return;
-    }
-
-    final next = episodes.elementAtOrNull(currentIndex + 1);
-    if (next == null) {
-      return;
-    }
-
-    _navigationInteractor.openVideoPlayer(next.uuid);
+    final next = _episodeSM.state.nextEpisode;
+    if (next != null) select(next);
   }
 }

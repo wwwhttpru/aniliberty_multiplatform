@@ -3,6 +3,7 @@ import 'package:aniliberty_multiplatform/src/features/settings/widget/common/lis
 import 'package:aniliberty_multiplatform/src/features/settings/widget/consumer/setting_video_quality_state_consumer.dart';
 import 'package:aniliberty_multiplatform/src/features/settings/widget/scope/settings_scope.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/video_player.dart';
+import 'package:aniliberty_multiplatform/src/features/video_player/widget/settings/playback_settings.dart';
 import 'package:material_ui/material_ui.dart';
 
 class VideoSettingsScreen extends StatelessWidget {
@@ -11,7 +12,7 @@ class VideoSettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Видео настройки'),
+      title: const Text('Настройки видео'),
     ),
     body: CustomScrollView(
       slivers: [
@@ -26,18 +27,23 @@ class VideoSettingsScreen extends StatelessWidget {
                 items: VideoQuality.values,
                 selected: state,
                 onChanged: (value) => _onQualityChanged(context, value),
-                itemLabel: (value) => switch (value) {
-                  VideoQuality.fhd => '1080p',
-                  VideoQuality.hd => '720p',
-                  VideoQuality.sd => '480p',
-                },
+                itemLabel: (value) => value.name,
               ),
             ),
           ),
         ),
         SliverPadding(
           padding: context.spacingAllOrSa.copyWith(top: 0),
-          sliver: const SliverToBoxAdapter(),
+          sliver: SliverToBoxAdapter(
+            child: Card(
+              child: Padding(
+                padding: context.spacingAll,
+                child: PlaybackSettings.global(
+                  SettingsScope.containerOf(context).playbackSM,
+                ),
+              ),
+            ),
+          ),
         ),
       ],
     ),

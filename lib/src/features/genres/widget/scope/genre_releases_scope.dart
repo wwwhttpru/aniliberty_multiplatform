@@ -12,6 +12,7 @@ class GenreReleasesScope extends StatefulWidget {
 
   /// Genre identifier.
   final int genreId;
+  final int firstPage;
 
   /// Child widget.
   final Widget child;
@@ -20,6 +21,7 @@ class GenreReleasesScope extends StatefulWidget {
     required this.holderFactory,
     required this.genreId,
     required this.child,
+    this.firstPage = 1,
     super.key,
   });
 
@@ -62,6 +64,7 @@ class _GenreReleasesScopeState extends State<GenreReleasesScope> {
     _holder = widget.holderFactory.create();
     _inputScope = widget.holderFactory.createInputScope(
       genreId: widget.genreId,
+      firstPage: widget.firstPage,
     );
 
     WidgetsBinding.instance.addPostFrameCallback((_) {

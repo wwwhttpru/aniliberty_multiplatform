@@ -5,7 +5,7 @@ import 'package:meta/meta.dart';
 
 @immutable
 class ScheduleRepository implements IScheduleRepository {
-  final ScheduleRemoteDB _remoteDB;
+  final IScheduleRemoteDB _remoteDB;
 
   const ScheduleRepository({required this._remoteDB});
 
@@ -17,7 +17,6 @@ class ScheduleRepository implements IScheduleRepository {
   Future<AnimeSchedulePublishListModel> readScheduleWeekFromNetwork() async {
     final weekData = await _remoteDB.getScheduleWeek();
 
-    // Группируем расписания по дням выхода и сразу сортируем внутри групп
     final groupedSchedules =
         <AnimeReleasePublishDayModel, List<AnimeScheduleModel>>{};
 
@@ -26,23 +25,17 @@ class ScheduleRepository implements IScheduleRepository {
       groupedSchedules.putIfAbsent(publishDay, () => []).add(schedule);
     }
 
-    // Сортируем дни выхода и сразу формируем итоговый список с отсортированными расписаниями
-    final publishSchedules = groupedSchedules.entries.map((entry) {
-      // Сортируем расписания внутри каждого дня по времени выхода
-      entry.value.sort(
-        (a, b) => a.release.updatedAt.compareTo(b.release.updatedAt),
-      );
-      return AnimeSchedulePublishModel(
-        publishDay: entry.key,
-        schedules: List<AnimeScheduleModel>.unmodifiable(entry.value),
-      );
-    }).toList();
-
-    // Сортируем итоговый список по дню выхода
-    // ignore: cascade_invocations
-    publishSchedules.sort(
-      (a, b) => a.publishDay.value.compareTo(b.publishDay.value),
-    );
+    // Keep the API order within a day. Editing a release does not reschedule it.
+    final publishSchedules =
+        groupedSchedules.entries
+            .map(
+              (entry) => AnimeSchedulePublishModel(
+                publishDay: entry.key,
+                schedules: List<AnimeScheduleModel>.unmodifiable(entry.value),
+              ),
+            )
+            .toList()
+          ..sort((a, b) => a.publishDay.value.compareTo(b.publishDay.value));
 
     return AnimeSchedulePublishListModel(
       publishSchedules: List<AnimeSchedulePublishModel>.unmodifiable(

@@ -57,10 +57,14 @@ class _BodyLayout extends StatelessWidget {
   Widget build(BuildContext context) => AnimeSearchStateBuilder(
     builder: (context, state, _) => AnimateSwitchLayout(
       child: state.map<Widget>(
-        idle: (_) => const _PlaceholderLayout(),
+        idle: (_) => const SingleChildScrollView(child: _PlaceholderLayout()),
         progress: (_) => const Center(child: ProgressLayout()),
         success: (value) => _SuccessLayout(value.animeSearch),
-        error: (_) => const _EmptyLayout(),
+        error: (_) => SingleChildScrollView(
+          child: ErrorLayout(
+            onTap: SearchScope.animeSearchWMOf(context, listen: false).retry,
+          ),
+        ),
       ),
     ),
   );
@@ -99,14 +103,15 @@ class _SuccessLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (animeSearch.releases.isEmpty) {
-      return const _EmptyLayout();
+      return const SingleChildScrollView(child: _EmptyLayout());
     }
 
     return ListView.separated(
       clipBehavior: Clip.antiAlias,
       padding: context.spacingAllOrSa,
       itemBuilder: (context, index) {
-        final animeRelease = animeSearch.releases[index];
+        final animeRelease = animeSearch.releases.elementAtOrNull(index);
+        if (animeRelease == null) return null;
         return SearchReleaseListItem(animeRelease: animeRelease);
       },
       separatorBuilder: (context, index) => const Divider(),

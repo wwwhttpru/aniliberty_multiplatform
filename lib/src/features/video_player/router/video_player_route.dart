@@ -16,11 +16,20 @@ class VideoPlayerRoute {
   /// Id for getting episode ID from route arguments
   String get episodeId => 'episode_id';
 
+  String get queue => 'queue';
+
+  /// The same episode can open with a different playlist and autoplay target.
+  String sessionId(String id, Map<String, String> arguments) =>
+      arguments[queue] == 'true' ? 'queue:$id' : id;
+
   const VideoPlayerRoute();
 
   /// Get episode ID from route arguments
   String? getEpisodeIDFromMap(Map<String, String> value) {
     final episodeId = value[this.episodeId];
+    if (episodeId == null || !RegExp(r'^[a-zA-Z0-9_-]+$').hasMatch(episodeId)) {
+      return null;
+    }
     return episodeId;
   }
 }

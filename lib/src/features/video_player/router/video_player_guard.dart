@@ -19,6 +19,8 @@ class VideoPlayerGuard implements RouteNodeGuard {
     RouteNode target,
     GuardContext context,
   ) {
+    final episodes = <String>{};
+    final settings = <String>{};
     final brokenNodes = <RouteNode>[];
 
     // Finds all nodes that are part of the video player route
@@ -34,13 +36,19 @@ class VideoPlayerGuard implements RouteNodeGuard {
           return true;
         }
 
+        if (routeNode.route == _route.video) {
+          episodes.add(_route.sessionId(episodeId, routeNode.arguments));
+        } else {
+          settings.add(_route.sessionId(episodeId, routeNode.arguments));
+        }
         return false;
       },
-      predicate: (routeNode) => routeNode.route.id == _route.video.id,
+      predicate: (routeNode) =>
+          routeNode.route == _route.video || routeNode.route == _route.settings,
     );
 
     // If there are broken nodes, cancel the navigation
-    if (brokenNodes.isNotEmpty) {
+    if (brokenNodes.isNotEmpty || !episodes.containsAll(settings)) {
       return const GuardResult.cancel();
     }
 

@@ -1,3 +1,4 @@
+import 'package:aniliberty_multiplatform/src/common/site_page.dart';
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/features/video_content/router/video_content_route.dart';
 import 'package:aniliberty_multiplatform/src/features/video_content/widget/widget.dart';
@@ -21,7 +22,9 @@ class VideoContentNavigationModule implements NavigationModule {
     RouteBuilderDeclaration(
       route: _route.videoContent,
       routeBuilder: RouteBuilder.widget(
-        builder: (context, routeNode) => const VideoContentAllScreen(),
+        builder: (context, routeNode) => VideoContentAllScreen(
+          firstPage: sitePage(routeNode.arguments),
+        ),
       ),
     ),
   ];

@@ -1,4 +1,6 @@
-import 'package:aniliberty_multiplatform/src/core/core.dart';
+import 'package:aniliberty_multiplatform/src/features/history/domain/playback_history.dart';
+import 'package:aniliberty_multiplatform/src/features/queue/domain/queue_playback.dart';
+import 'package:aniliberty_multiplatform/src/features/video_player/data/datasource/network_playback_session.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/domain/domain.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/widget/widget.dart';
 import 'package:meta/meta.dart';
@@ -9,6 +11,10 @@ abstract interface class EpisodeContainerOutputScope {
   /// * Domain *
   ///
 
+  void saveProgress();
+
+  abstract final PlaybackSkip playbackSkip;
+  abstract final PlaybackPreferences preferences;
   abstract final TitleEpisodeSM titleEpisodeSM;
   abstract final VideoPlayerControllerManager controllerSM;
   abstract final VideoPlayerInfoSM infoSM;
@@ -29,13 +35,17 @@ abstract interface class EpisodeContainerInputFactory {
   /// Create input scope for Episode Container
   ///
   /// [episodeId] - ID of the episode
-  EpisodeContainerInputScope create(String episodeId);
+  EpisodeContainerInputScope create(String episodeId, {required bool queued});
 }
 
 @immutable
 class EpisodeContainerInputScope {
-  /// Required for network operations
-  final AppNetwork appNetwork;
+  final IPlaybackHistory history;
+  final QueuePlayback? queuePlayback;
+  final PlaybackPreferences preferences;
+
+  /// Shared across transitions between episodes.
+  final IFullScreenService fullScreenService;
 
   /// Video player repository
   final IVideoPlayerRepository repository;
@@ -47,10 +57,13 @@ class EpisodeContainerInputScope {
   final String episodeId;
 
   const EpisodeContainerInputScope({
-    required this.appNetwork,
+    required this.fullScreenService,
+    required this.history,
+    required this.preferences,
     required this.repository,
     required this.navigationInteractor,
     required this.episodeId,
+    this.queuePlayback,
   });
 
   @override
@@ -68,6 +81,15 @@ class EpisodeContainerInputScope {
 class EpisodeContainerScope
     extends DataScopeContainer<EpisodeContainerInputScope>
     implements EpisodeContainerOutputScope {
+  @override
+  void saveProgress() => _episodeInteractor.get.saveProgress();
+
+  @override
+  PlaybackSkip get playbackSkip => _playbackSkip.get;
+
+  @override
+  PlaybackPreferences get preferences => data.preferences;
+
   @override
   TitleEpisodeSM get titleEpisodeSM => _titleEpisodeSM.get;
 
@@ -93,16 +115,27 @@ class EpisodeContainerScope
   IVideoShortcuts get shortcuts => _shortcuts.get;
 
   @override
-  IFullScreenService get fullScreenService => _fullScreenService.get;
+  IFullScreenService get fullScreenService => data.fullScreenService;
 
   @override
   List<Set<AsyncDep<Object?>>> get initializeQueue => [
     {_titleEpisodeSM, _videoQualitySM, _controllerSM},
-    {_infoSM, _fullScreenService},
-    {_episodeInteractor, _settingsWM, _shortcuts},
+    {_infoSM},
+    {_episodeInteractor, _settingsWM, _shortcuts, _playbackSkip},
   ];
 
   EpisodeContainerScope({required super.data});
+
+  late final _playbackSkip = rawAsyncDep(
+    () => PlaybackSkip(
+      info: _infoSM.get,
+      title: _titleEpisodeSM.get,
+      preferences: data.preferences,
+      seek: _controlWM.get.seekTo,
+    ),
+    init: (value) => value.init(),
+    dispose: (value) => value.dispose(),
+  );
 
   late final _episodeInteractor = rawAsyncDep<PlayerEpisodeInteractor>(
     () => PlayerEpisodeInteractor(
@@ -110,22 +143,29 @@ class EpisodeContainerScope
       videoQualitySM: _videoQualitySM.get,
       videoPlayerInfoSM: _infoSM.get,
       controllerManager: _controllerSM.get,
+      navigation: data.navigationInteractor,
+      history: data.history,
+      preferences: data.preferences,
     ),
-    init: (value) => value.initialize(),
-    dispose: (value) => value.close(),
+    init: (value) => value.init(),
+    dispose: (value) => value.dispose(),
   );
 
   late final _titleEpisodeSM = rawAsyncDep(
     () => TitleEpisodeSM(
       episodeId: data.episodeId,
+      queuePlayback: data.queuePlayback,
       repository: data.repository,
     ),
-    init: (value) async => value.read(),
+    init: (_) => Future<void>.value(),
     dispose: (value) => value.close(),
   );
 
   late final _controllerSM = rawAsyncDep<VideoPlayerControllerManager>(
-    VideoPlayerControllerManager.new,
+    () => VideoPlayerControllerManager(
+      factory: const NetworkPlaybackFactory(),
+      preferences: data.preferences,
+    ),
     init: (value) => Future<void>.value(),
     dispose: (value) => value.close(),
   );
@@ -134,13 +174,13 @@ class EpisodeContainerScope
     () => VideoPlayerInfoSM(
       controllerReadable: _controllerSM.get,
     ),
-    init: (value) => value.initialize(),
+    init: (value) => value.init(),
     dispose: (value) => value.close(),
   );
 
   late final _videoQualitySM = rawAsyncDep(
     () => VideoQualitySM(repository: data.repository),
-    init: (value) async => value.read(),
+    init: (_) => Future<void>.value(),
     dispose: (value) => value.close(),
   );
 
@@ -148,7 +188,8 @@ class EpisodeContainerScope
     () => VideoPlayerControlWM(
       controllerSM: _controllerSM.get,
       titleEpisodeSM: _titleEpisodeSM.get,
-      fullScreenService: _fullScreenService.get,
+      fullScreenService: data.fullScreenService,
+      preferences: data.preferences,
     ),
   );
 
@@ -171,12 +212,6 @@ class EpisodeContainerScope
 
   late final _shortcuts = rawAsyncDep(
     () => VideoShortcuts(controlWM: _controlWM.get),
-    init: (value) => value.init(),
-    dispose: (value) => value.dispose(),
-  );
-
-  late final _fullScreenService = rawAsyncDep(
-    createFullScreenService,
     init: (value) => value.init(),
     dispose: (value) => value.dispose(),
   );

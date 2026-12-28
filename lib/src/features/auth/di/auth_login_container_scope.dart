@@ -80,7 +80,7 @@ class AuthLoginContainerScope
 
   @override
   List<Set<AsyncDep<Object?>>> get initializeQueue => [
-    {_loginFormSM, _loginSM, _urlLauncher},
+    {_loginFormSM, _loginSM},
     {_loginFlowInteractor},
   ];
 
@@ -98,19 +98,12 @@ class AuthLoginContainerScope
     dispose: (value) => value.close(),
   );
 
-  late final _urlLauncher = rawAsyncDep(
-    UrlLauncherStateManager.new,
-    init: (value) => Future<void>.value(),
-    dispose: (value) => value.close(),
-  );
-
   late final _loginWM = dep(
     () => LoginWM(
       loginFormSM: _loginFormSM.get,
       loginSM: _loginSM.get,
       navigationInteractor: data.navigationInteractor,
-      appUrlConfig: data.appUrlConfig,
-      urlLauncher: _urlLauncher.get,
+      signUp: Uri.parse(data.appUrlConfig.signUp),
     ),
   );
 

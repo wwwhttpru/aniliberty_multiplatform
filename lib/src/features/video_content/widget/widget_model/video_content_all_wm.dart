@@ -1,4 +1,5 @@
-import 'package:aniliberty_multiplatform/src/core/core.dart';
+import 'dart:async';
+
 import 'package:aniliberty_multiplatform/src/features/video_content/domain/domain.dart';
 import 'package:meta/meta.dart';
 
@@ -9,13 +10,11 @@ abstract interface class IVideoContentAllWM {
   /// Closes the video content all screen
   void close();
 
-  /// Loads all video content with a limit
-  void read();
+  /// Opens a linked archive page or reuses its cached window.
+  void read({int firstPage = 1});
 
-  /// Opens a specific video content
-  ///
-  /// [url] - The URL of the video content to open
-  void openVideoContent(String url);
+  /// Loads or retries the next page.
+  void loadMore({bool previous = false});
 }
 
 /// {@macro video_content_all_wm}
@@ -27,13 +26,9 @@ class VideoContentAllWM implements IVideoContentAllWM {
   /// {@macro video_content_navigation_interactor}
   final IVideoContentNavigationInteractor _navigationInteractor;
 
-  /// {@macro url_launcher}
-  final UrlLauncher _urlLauncher;
-
   /// {@macro video_content_all_wm}
   const VideoContentAllWM({
     required this._videoContentAllSM,
-    required this._urlLauncher,
     required this._navigationInteractor,
   });
 
@@ -41,26 +36,10 @@ class VideoContentAllWM implements IVideoContentAllWM {
   void close() => _navigationInteractor.closeVideoContentAll();
 
   @override
-  void read() {
-    final state = _videoContentAllSM.state;
-    if (state.isProgress || state.isSuccess) {
-      return;
-    }
-
-    _videoContentAllSM.read(28);
-  }
+  void read({int firstPage = 1}) =>
+      unawaited(_videoContentAllSM.openAt(firstPage));
 
   @override
-  void openVideoContent(String url) {
-    if (_urlLauncher.state.isProgress) {
-      return;
-    }
-
-    final uri = Uri.tryParse(url);
-    if (uri == null) {
-      return;
-    }
-
-    _urlLauncher.open(uri);
-  }
+  void loadMore({bool previous = false}) =>
+      unawaited(_videoContentAllSM.read(previous: previous));
 }

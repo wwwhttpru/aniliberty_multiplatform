@@ -15,6 +15,8 @@ abstract interface class IVideoPlayerNavigationInteractor {
   /// [episodeId] - The unique identifier of the episode to play
   void openVideoPlayer(String episodeId);
 
+  void openQueueEpisode(String episodeId);
+
   /// Closes the video player screen for the specified episode.
   ///
   /// Removes the video player route from the navigation stack if it exists.
@@ -57,7 +59,12 @@ class VideoPlayerNavigationInteractor
   });
 
   @override
-  void openVideoPlayer(String episodeId) {
+  void openVideoPlayer(String episodeId) => _open(episodeId, queued: false);
+
+  @override
+  void openQueueEpisode(String episodeId) => _open(episodeId, queued: true);
+
+  void _open(String episodeId, {required bool queued}) {
     _controller.mutate(
       (routeNode) {
         // Check if route already exists
@@ -67,7 +74,8 @@ class VideoPlayerNavigationInteractor
               return false;
             }
             final arg = _route.getEpisodeIDFromMap(routeNode.arguments);
-            return arg == episodeId;
+            return arg == episodeId &&
+                (routeNode.arguments[_route.queue] == 'true') == queued;
           },
           recursive: false,
         );
@@ -79,14 +87,19 @@ class VideoPlayerNavigationInteractor
 
         // Remove all routes
         routeNode.removeWhere(
-          (routeNode) => routeNode.route == _route.video,
+          (routeNode) =>
+              routeNode.route == _route.video ||
+              routeNode.route == _route.settings,
           recursive: false,
         );
 
         // Create new route node
         final value = RouteNode.fromRoute(
           route: _route.video,
-          arguments: {_route.episodeId: episodeId},
+          arguments: {
+            _route.episodeId: episodeId,
+            if (queued) _route.queue: 'true',
+          },
         );
 
         // Add new route node to current route node
@@ -133,9 +146,18 @@ class VideoPlayerNavigationInteractor
       );
 
       // Create new route node
+      final player = routeNode.find(
+        (node) =>
+            node.route == _route.video &&
+            _route.getEpisodeIDFromMap(node.arguments) == episodeId,
+        recursive: false,
+      );
       final value = RouteNode.fromRoute(
         route: _route.settings,
-        arguments: {_route.episodeId: episodeId},
+        arguments: {
+          _route.episodeId: episodeId,
+          if (player?.arguments[_route.queue] == 'true') _route.queue: 'true',
+        },
       );
 
       // Add new route node to current route node

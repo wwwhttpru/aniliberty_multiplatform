@@ -1,116 +1,163 @@
 import 'dart:async';
 
+import 'package:aniliberty_multiplatform/src/features/history/domain/playback_history.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/domain/entity/episode.dart';
+import 'package:aniliberty_multiplatform/src/features/video_player/domain/entity/playback_preferences.dart';
+import 'package:aniliberty_multiplatform/src/features/video_player/domain/entity/playback_session.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/domain/entity/video_quality.dart';
+import 'package:aniliberty_multiplatform/src/features/video_player/domain/interactor/video_player_navigation_interactor.dart';
+import 'package:aniliberty_multiplatform/src/features/video_player/domain/service/adaptive_playback.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/domain/state_manager/title_episode_sm.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/domain/state_manager/video_player_controller_manager.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/domain/state_manager/video_player_sm.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/domain/state_manager/video_quality_sm.dart';
-import 'package:meta/meta.dart';
 import 'package:rxdart/rxdart.dart';
 
-/// Interactor that manages video player episode playback.
-///
-/// This interactor listens to changes in the selected episode and automatically
-/// updates the video player controller with the appropriate HLS stream URL.
-/// It handles episode selection, stream quality fallback (HD -> SD -> FHD),
-/// and player state management.
+/// Coordinates the selected stream, progress and optional episode advance.
 final class PlayerEpisodeInteractor {
-  /// State manager for the selected episode
   final TitleEpisodeSM _titleEpisodeSM;
-
-  /// State manager for the selected video quality
   final VideoQualitySM _videoQualitySM;
-
-  /// State manager for the video player info
   final VideoPlayerInfoSM _videoPlayerInfoSM;
-
-  /// Manager for the video player controller
   final VideoPlayerControllerManager _controllerManager;
+  final IVideoPlayerNavigationInteractor _navigation;
+  final IPlaybackHistory _history;
+  final PlaybackPreferences _preferences;
 
-  /// Subscription to changes in the selected episode or video quality
-  StreamSubscription<void>? _subscription;
+  late final _adaptive = AdaptivePlayback(_controllerManager);
+  int _selectionId = 0;
+  StreamSubscription<void>? _selection;
+  StreamSubscription<VideoPlayerState>? _playback;
+  ({Duration position, bool completed})? _lastSaved;
+  VideoPlayerState? _lastValue;
+  bool _completed = false;
+  bool _watched = false;
 
   PlayerEpisodeInteractor({
     required this._titleEpisodeSM,
     required this._videoQualitySM,
     required this._videoPlayerInfoSM,
     required this._controllerManager,
+    required this._navigation,
+    required this._history,
+    required this._preferences,
   });
 
-  /// Initializes the interactor and starts listening to episode changes.
-  ///
-  /// Sets up a stream subscription to monitor changes in the selected episode
-  /// and automatically update the video player when the episode changes.
-  @mustCallSuper
-  Future<void> initialize() {
-    assert(_subscription == null, 'subscription must be null');
-
-    final episode = _titleEpisodeSM.stream
-        .startWith(_titleEpisodeSM.state)
-        .map((value) => value.episodeOrNull)
-        .distinct();
-
-    final quality = _videoQualitySM.stream
-        .startWith(_videoQualitySM.state)
-        .map((value) => value.qualityOrNull)
-        .distinct();
-
-    _subscription = Rx.combineLatest2(
-      episode,
-      quality,
-      (a, b) => (episode: a, quality: b),
-    ).distinct().listen((value) => _onData(value.episode, value.quality));
-
-    return Future<void>.value();
+  Future<void> init() async {
+    _playback = _videoPlayerInfoSM.stream.listen(_onPlayback);
+    _selection = Rx.combineLatest2(
+      _titleEpisodeSM.stream.startWith(_titleEpisodeSM.state),
+      _videoQualitySM.stream.startWith(_videoQualitySM.state),
+      (title, quality) => (title.episodeOrNull, quality.qualityOrNull),
+    ).distinct().listen(_selectStream);
   }
 
-  /// Closes the interactor and cancels all subscriptions.
-  ///
-  /// Should be called when the interactor is no longer needed to prevent
-  /// memory leaks.
-  @mustCallSuper
-  Future<void> close() async {
-    assert(_subscription != null, 'subscription must not be null');
-    await _subscription?.cancel();
-    _subscription = null;
+  Future<void> _selectStream((Episode?, VideoQuality?) selection) async {
+    final (episode, quality) = selection;
+    final request = ++_selectionId;
+    _adaptive.cancel();
+    if (episode == null || quality == null) return;
+
+    final resolved = quality.resolve(episode.hls);
+    final uri = resolved?.streamUri(episode.hls);
+    if (resolved == null || uri == null) {
+      await _controllerManager.setEmpty();
+      return;
+    }
+
+    Duration? resume;
+    if (_lastValue == null) {
+      try {
+        resume = await _history
+            .resumePosition(episode.uuid)
+            .timeout(const Duration(seconds: 5));
+      } on Exception catch (error, stackTrace) {
+        if (request == _selectionId) {
+          _controllerManager.reportHistoryError(error, stackTrace);
+        }
+      }
+    }
+    if (request != _selectionId) return;
+    if (quality == VideoQuality.auto && quality.hasQualityByHls(episode.hls)) {
+      await _adaptive.start(episode.hls, resolved, resume);
+    } else {
+      await _controllerManager.setHlsUri(uri, position: resume);
+    }
   }
 
-  /// Called when the selected episode changes.
-  ///
-  /// Updates the video player controller with the new episode's HLS stream.
-  /// Uses quality fallback: HD -> SD -> FHD if available.
-  /// Sets the player to empty state if no episode is selected or no stream is available.
-  void _onData(Episode? episode, VideoQuality? quality) {
-    // No episode selected, set empty placeholder
-    if (episode == null) {
-      _controllerManager.setEmpty();
-      return;
+  void _onPlayback(VideoPlayerState value) {
+    final hasTimeline = value.isInitialized && value.duration > Duration.zero;
+    if (!hasTimeline || value.hasError) return;
+    final paused = (_lastValue?.isPlaying ?? false) && !value.isPlaying;
+    final finished = value.isCompleted && !_completed;
+    // The site marks a viewing at 85%, independently of the media end event.
+    // Seeking back during the same session must not clear that mark.
+    final newlyWatched =
+        !_watched &&
+        (finished ||
+            value.position.inMilliseconds * 100 >=
+                value.duration.inMilliseconds * 85);
+    if (newlyWatched) {
+      _watched = true;
+      _titleEpisodeSM.queuePlayback?.markWatched();
     }
-
-    // No quality selected, set empty placeholder
-    if (quality == null) {
-      _controllerManager.setEmpty();
-      return;
+    _lastValue = value;
+    _completed = value.isCompleted;
+    final distance = (value.position - (_lastSaved?.position ?? Duration.zero))
+        .abs();
+    if (paused ||
+        finished ||
+        newlyWatched ||
+        distance >= const Duration(seconds: 15)) {
+      unawaited(_checkpoint(value));
     }
-
-    final pathFromQuality = switch (quality) {
-      VideoQuality.hd => episode.hls.hd,
-      VideoQuality.sd => episode.hls.sd,
-      VideoQuality.fhd => episode.hls.fhd,
-    };
-
-    // Quality fallback: HD -> SD -> FHD
-    final hls = episode.hls;
-    final path = pathFromQuality ?? hls.hd ?? hls.sd ?? hls.fhd;
-    if (path == null) {
-      _controllerManager.setEmpty();
-      return;
+    if (!finished) return;
+    final autoAdvance = _preferences.value[PlaybackOption.autoAdvance];
+    if (_titleEpisodeSM.queuePlayback case final playlist?) {
+      playlist.finish(autoAdvance: autoAdvance);
+    } else if (autoAdvance) {
+      final next = _titleEpisodeSM.state.nextEpisode;
+      if (next != null) _navigation.openVideoPlayer(next.uuid);
     }
+  }
 
-    final info = _videoPlayerInfoSM.state;
-    final uri = Uri.parse(path);
+  /// Enqueues the final position before a route is removed. The shared history
+  /// repository owns pending writes across episode transitions.
+  void saveProgress() {
+    final last = _lastValue;
+    if (last != null) unawaited(_checkpoint(last));
+  }
 
-    _controllerManager.setHlsUri(uri, position: info.position);
+  Future<void> _checkpoint(VideoPlayerState value) async {
+    final title = _titleEpisodeSM.state;
+    final episode = title.episodeOrNull;
+    final release = title.releaseOrNull;
+    if (episode == null || release == null) return;
+    final position = value.isCompleted ? value.duration : value.position;
+    final checkpoint = (position: position, completed: _watched);
+    if (position <= Duration.zero || checkpoint == _lastSaved) return;
+    _lastSaved = checkpoint;
+    try {
+      await _history.record(
+        episodeId: episode.uuid,
+        releaseAlias: release.uuid,
+        releaseName: release.name.ru,
+        ordinal: episode.episode,
+        position: position,
+        duration: value.duration,
+        completed: checkpoint.completed,
+      );
+    } on Exception catch (error, stackTrace) {
+      if (_lastSaved == checkpoint) _lastSaved = null;
+      _controllerManager.reportHistoryError(error, stackTrace);
+    }
+  }
+
+  Future<void> dispose() async {
+    _selectionId++;
+    _adaptive.cancel();
+    await _selection?.cancel();
+    await _playback?.cancel();
+    _selection = null;
+    _playback = null;
   }
 }

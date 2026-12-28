@@ -38,6 +38,8 @@ abstract class UserProfileModel with _$UserProfileModel {
     /// example: true
     @JsonKey(name: 'is_banned') @Default(false) bool isBanned,
 
+    @JsonKey(name: 'is_new') @Default(false) bool isNew,
+
     /// Created at
     /// example: 2019-03-31T20:43:52+00:00
     @JsonKey(name: 'created_at') required DateTime createdAt,
@@ -45,6 +47,12 @@ abstract class UserProfileModel with _$UserProfileModel {
     /// Is with ads
     /// example: false
     @JsonKey(name: 'is_with_ads') @Default(false) bool isWithAds,
+
+    // Missing per-placement settings on older API versions are read-only.
+    // See the profile adapter at https://cdn.anilibria.top/static/BPuwhiwn.js.
+    @JsonKey(name: 'is_with_video_ads') bool? isWithVideoAds,
+    @JsonKey(name: 'is_with_video_ads_always') bool? isWithVideoAdsAlways,
+    @JsonKey(name: 'is_with_content_ads') bool? isWithContentAds,
   }) = _UserProfileModel;
 
   /// Generate Class from Map<String, Object?>

@@ -46,3 +46,67 @@ jobs:
           else
             echo "No test/ directory — skipping."
           fi
+
+  desktop:
+    name: Build ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: linux
+          - os: windows-latest
+            target: windows
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@v4
+
+      - name: Install Linux build and plugin dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang cmake g++ make ninja-build pkg-config \
+            libgtk-3-dev libsecret-1-dev libmpv-dev libepoxy-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+          flutter-version-file: pubspec.yaml
+
+      - name: Pub get
+        run: flutter pub get --enforce-lockfile
+
+      - name: Codegen
+        run: dart run build_runner build
+
+      - name: Build desktop release
+        run: flutter build ${{ matrix.target }} --release --no-pub
+
+      - name: Check Linux plugin libraries
+        if: runner.os == 'Linux'
+        run: |
+          cd build/linux/x64/release/bundle/lib
+          for plugin in desktop_webview_window media_kit_video flutter_secure_storage_linux url_launcher_linux; do
+            test -s "lib${plugin}_plugin.so"
+          done
+          ldd libdesktop_webview_window_plugin.so | grep -E 'libwebkit2gtk-4\.1\.so.* => /'
+          ldd libmedia_kit_video_plugin.so | grep -E 'libmpv\.so.* => /'
+          ldd libflutter_secure_storage_linux_plugin.so | grep -E 'libsecret-1\.so.* => /'
+
+      - name: Check Windows plugin libraries
+        if: runner.os == 'Windows'
+        run: |
+          Set-Location build/windows/x64/runner/Release
+          $libraries = @(
+            'desktop_webview_window_plugin.dll', 'media_kit_video_plugin.dll', 'libmpv-2.dll', 'libEGL.dll', 'libGLESv2.dll',
+            'flutter_secure_storage_windows_plugin.dll', 'url_launcher_windows_plugin.dll'
+          )
+          foreach ($library in $libraries) {
+            if ((Get-Item -LiteralPath $library -ErrorAction Stop).Length -eq 0) {
+              throw "Empty plugin library $library"
+            }
+          }

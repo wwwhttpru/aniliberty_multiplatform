@@ -1,50 +1,41 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/datasource_v2/datasource_v2.dart';
+import 'package:aniliberty_multiplatform/src/features/video_content/domain/repository/video_content_repository.dart';
 import 'package:meta/meta.dart';
 
 /// {@template i_video_content_remote_db}
-/// Interface for remote data source that provides video content functionality.
+/// Paginated video archive.
 /// {@endtemplate}
 abstract interface class IVideoContentRemoteDB {
-  /// Reads a list of video content items.
-  ///
-  /// Returns a list of video content items up to the specified limit.
-  ///
-  /// [limit] - The maximum number of video content items to return
-  ///
-  /// Returns [MediaVideoContentsModel] containing the video content items
-  Future<MediaVideoContentsModel> readVideoContents({required int limit});
+  Future<VideoPage> readPage({required int page, required int limit});
 }
 
-/// {@macro i_video_content_remote_db}
-///
-/// Implementation of [IVideoContentRemoteDB] that uses the Anilibria API.
-///
-/// More information about the API: <https://anilibria.top/api/docs/v1#/>
+/// GET /media/videos returns a data/meta object only when page is supplied.
+/// See responses.v1.media.videos.paginated at <https://aniliberty.top/api/docs/v1>.
 @immutable
 class VideoContentRemoteDB implements IVideoContentRemoteDB {
-  /// {@macro app_network}
   final AppNetwork _appNetwork;
 
-  /// {@macro i_video_content_remote_db}
-  ///
-  /// Creates a new instance of [VideoContentRemoteDB].
-  ///
-  /// [_appNetwork] - The network client for API requests
-  const VideoContentRemoteDB({
-    required this._appNetwork,
-  });
+  const VideoContentRemoteDB({required this._appNetwork});
 
   @override
-  Future<MediaVideoContentsModel> readVideoContents({
-    required int limit,
-  }) async {
-    final response = await _appNetwork.coreV2.get<List<Object?>>(
+  Future<VideoPage> readPage({required int page, required int limit}) async {
+    final response = await _appNetwork.coreV2.get<Map<String, Object?>>(
       '/media/videos',
-      queryParameters: {'limit': limit},
+      queryParameters: {'limit': limit, 'page': page},
     );
-
-    final data = ArgumentError.checkNotNull(response.data, 'response');
-    return MediaVideoContentsModel.fromJson({'media_video_contents': data});
+    final data = response.data;
+    if (data case {
+      'data': final List<Object?> items,
+      'meta': final Map<String, Object?> meta,
+    }) {
+      return (
+        videos: MediaVideoContentsModel.fromJson({
+          'media_video_contents': items,
+        }),
+        pagination: AnimeCommonMetaModel.fromJson(meta).pagination,
+      );
+    }
+    throw const FormatException('Invalid video page');
   }
 }

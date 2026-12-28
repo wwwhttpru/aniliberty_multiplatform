@@ -1,7 +1,9 @@
+import 'package:aniliberty_multiplatform/src/common/site_page.dart';
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/features/release/router/release_route.dart';
 import 'package:aniliberty_multiplatform/src/features/release/widget/widget.dart';
-import 'package:meta/meta.dart';
+import 'package:aniliberty_multiplatform/src/features/torrents/widget/torrent_list.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:yx_navigation/yx_navigation.dart';
 import 'package:yx_navigation_flutter/yx_navigation_flutter.dart';
 
@@ -21,9 +23,19 @@ class ReleasesNavigationModule implements NavigationModule {
   @override
   Iterable<RouteDeclaration> get declarations => [
     RouteBuilderDeclaration(
+      route: _route.torrents,
+      routeBuilder: RouteBuilder.widget(
+        builder: (context, routeNode) => TorrentsScreen(
+          initialPage: sitePage(routeNode.arguments),
+        ),
+      ),
+    ),
+    RouteBuilderDeclaration(
       route: _route.releaseLatestAll,
       routeBuilder: RouteBuilder.widget(
-        builder: (context, routeNode) => const ReleasesLatestAllScreen(),
+        builder: (context, routeNode) => ReleasesLatestAllScreen(
+          initialPage: sitePage(routeNode.arguments),
+        ),
       ),
     ),
     RouteBuilderDeclaration(
@@ -33,12 +45,18 @@ class ReleasesNavigationModule implements NavigationModule {
           final value = _route.getAliasOrIDFromMap(routeNode.arguments);
 
           if (value == null) {
-            throw ArgumentError.value(value, 'AliasOrId');
+            return Scaffold(
+              appBar: AppBar(),
+              body: const Center(child: Text('Некорректная ссылка на релиз')),
+            );
           }
 
           return ReleaseScope(
             aliasOrId: value,
-            child: const ReleaseScreen(),
+            child: ReleaseScreen(
+              showComments:
+                  routeNode.arguments[_route.section] == _route.comments,
+            ),
           );
         },
       ),

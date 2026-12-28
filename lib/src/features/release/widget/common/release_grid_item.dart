@@ -1,182 +1,144 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/datasource_v2/datasource_v2.dart';
-import 'package:aniliberty_multiplatform/src/features/features.dart';
+import 'package:aniliberty_multiplatform/src/features/release/widget/release/episode_list.dart';
+import 'package:aniliberty_multiplatform/src/features/release/widget/scope/releases_scope.dart';
+import 'package:aniliberty_multiplatform/src/features/video_player/domain/entity/episode.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// The poster opens the release. A separate button plays its latest episode.
 class ReleaseGridItem extends StatelessWidget {
   final AnimeReleaseModel animeRelease;
 
   const ReleaseGridItem({required this.animeRelease, super.key});
 
   @override
-  Widget build(BuildContext context) => _ItemLayout(animeRelease);
-}
+  Widget build(BuildContext context) {
+    final episode = animeRelease.latestEpisode;
+    final score = animeRelease.rating?.average;
+    final restriction = releaseRestriction(animeRelease);
+    final title = animeRelease.name.main;
 
-class _ItemLayout extends StatefulWidget {
-  final AnimeReleaseModel animeRelease;
-
-  const _ItemLayout(this.animeRelease);
-
-  @override
-  State<_ItemLayout> createState() => _ItemLayoutState();
-}
-
-class _ItemLayoutState extends State<_ItemLayout> {
-  late final ValueNotifier<bool> _isHoverNotifier;
-
-  @override
-  void initState() {
-    super.initState();
-    _isHoverNotifier = ValueNotifier<bool>(false);
-  }
-
-  @override
-  void dispose() {
-    _isHoverNotifier.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: _onTap,
-    onHover: _onHover,
-    borderRadius: BorderRadius.circular(8),
-    child: ValueListenableBuilder<bool>(
-      valueListenable: _isHoverNotifier,
-      builder: (context, isHover, poster) {
-        var child = poster ?? const SizedBox.shrink();
-
-        final color = isHover ? Colors.black87 : Colors.transparent;
-        child = _ForegroundLayout(
-          animeRelease: widget.animeRelease,
-          isVisible: isHover,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 250),
-            foregroundDecoration: BoxDecoration(color: color),
-            child: child,
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          StorageNetworkImage(
+            src: animeRelease.poster.optimized.src,
+            thumbnail: animeRelease.poster.optimized.thumbnail,
           ),
-        );
-
-        return ClipRRect(borderRadius: BorderRadius.circular(8), child: child);
-      },
-      child: _Poster(widget.animeRelease.poster),
-    ),
-  );
-
-  void _onHover(bool isHover) => _isHoverNotifier.value = isHover;
-
-  void _onTap() {
-    // TODO(wwwhttpru): navigate by widget model
-    final interactor = ReleasesScope.navigationInteractorOf(
-      context,
-      listen: false,
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.transparent, Colors.black87],
+                stops: [0.35, 1],
+              ),
+            ),
+          ),
+          if (score != null)
+            Positioned(
+              left: 6,
+              top: 6,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Colors.black87,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 3,
+                  ),
+                  child: Text(
+                    score.toStringAsFixed(1),
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          Align(
+            alignment: Alignment.bottomLeft,
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.bottomLeft,
+                child: SizedBox(
+                  width: 165,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 4,
+                    children: [
+                      Text(
+                        title,
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          color: Colors.white,
+                        ),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        _subtitle,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Colors.white,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Material(
+            color: Colors.transparent,
+            child: Tooltip(
+              message: [
+                title,
+                animeRelease.yearSeasonTypeAgeLabel,
+                animeRelease.genresLabel,
+              ].where((text) => text.isNotEmpty).join('\n'),
+              child: InkWell(onTap: () => _openRelease(context)),
+            ),
+          ),
+          if (episode != null && restriction == null)
+            Positioned(
+              top: 4,
+              right: 4,
+              child: IconButton.filled(
+                tooltip: 'Смотреть эпизод ${formatOrdinal(episode.ordinal)}',
+                onPressed: () => _play(context, episode.id),
+                icon: const Icon(Icons.play_arrow),
+              ),
+            ),
+        ],
+      ),
     );
-
-    return interactor.openRelease(widget.animeRelease.alias);
   }
-}
 
-class _Poster extends StatelessWidget {
-  final PosterPreviewModel releasePoster;
+  String get _subtitle {
+    final episode = animeRelease.latestEpisode;
+    if (episode == null) return animeRelease.yearSeasonTypeAgeLabel;
+    final total = animeRelease.episodesTotal;
+    final label = 'Эпизод ${formatOrdinal(episode.ordinal)}';
+    return total == null ? label : '$label из $total';
+  }
 
-  const _Poster(this.releasePoster);
+  void _openRelease(BuildContext context) =>
+      ReleasesScope.navigationInteractorOf(
+        context,
+        listen: false,
+      ).openRelease(animeRelease.alias);
 
-  @override
-  Widget build(BuildContext context) => StorageNetworkImage(
-    src: releasePoster.optimized.src,
-    thumbnail: releasePoster.optimized.thumbnail,
-  );
-}
-
-class _ForegroundLayout extends StatelessWidget {
-  final Widget child;
-  final AnimeReleaseModel animeRelease;
-  final bool isVisible;
-
-  const _ForegroundLayout({
-    required this.child,
-    required this.animeRelease,
-    required this.isVisible,
-  });
-
-  @override
-  Widget build(BuildContext context) => Stack(
-    fit: StackFit.expand,
-    children: [
-      child,
-      AnimatedOpacity(
-        opacity: isVisible ? 1 : 0,
-        duration: const Duration(milliseconds: 250),
-        child: _ReleaseDescription(animeRelease),
-      ),
-    ],
-  );
-}
-
-class _ReleaseDescription extends StatelessWidget {
-  final AnimeReleaseModel animeRelease;
-
-  const _ReleaseDescription(this.animeRelease);
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 12),
-    child: Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        _Name(animeRelease.name),
-        const SizedBox(height: 8),
-        _YearSeasonAndGenres(animeRelease),
-      ],
-    ),
-  );
-}
-
-class _Name extends StatelessWidget {
-  final AnimeReleaseNameModel releaseName;
-
-  const _Name(this.releaseName);
-
-  @override
-  Widget build(BuildContext context) => Text(
-    releaseName.main,
-    textAlign: TextAlign.center,
-    style: Theme.of(
-      context,
-    ).textTheme.bodyMedium?.copyWith(color: Colors.white),
-    maxLines: 5,
-    overflow: TextOverflow.ellipsis,
-  );
-}
-
-class _YearSeasonAndGenres extends StatelessWidget {
-  final AnimeReleaseModel animeRelease;
-
-  const _YearSeasonAndGenres(this.animeRelease);
-
-  @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    spacing: 12,
-    children: [
-      Text(
-        animeRelease.yearSeasonTypeAgeLabel,
-        textAlign: TextAlign.center,
-        style: Theme.of(
-          context,
-        ).textTheme.bodySmall?.copyWith(color: Colors.white60),
-        maxLines: 3,
-        overflow: TextOverflow.ellipsis,
-      ),
-      Text(
-        animeRelease.genresLabel,
-        textAlign: TextAlign.center,
-        style: Theme.of(
-          context,
-        ).textTheme.bodySmall?.copyWith(color: Colors.white60),
-        maxLines: 3,
-        overflow: TextOverflow.ellipsis,
-      ),
-    ],
-  );
+  void _play(BuildContext context, String episodeId) =>
+      ReleasesScope.navigationInteractorOf(
+        context,
+        listen: false,
+      ).openEpisode(episodeId);
 }

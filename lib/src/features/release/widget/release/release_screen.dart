@@ -1,14 +1,25 @@
+import 'dart:async';
+
+import 'package:aniliberty_multiplatform/src/common/widget/open_external_link.dart';
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/datasource_v2/datasource_v2.dart';
+import 'package:aniliberty_multiplatform/src/features/comments/widget/comments_screen.dart';
+import 'package:aniliberty_multiplatform/src/features/history/widget/episode_progress_actions.dart';
+import 'package:aniliberty_multiplatform/src/features/library/widget/release_account_actions.dart';
 import 'package:aniliberty_multiplatform/src/features/release/domain/domain.dart';
 import 'package:aniliberty_multiplatform/src/features/release/widget/consumer/consumer.dart';
+import 'package:aniliberty_multiplatform/src/features/release/widget/release/episode_list.dart';
+import 'package:aniliberty_multiplatform/src/features/release/widget/release/release_statistics.dart';
 import 'package:aniliberty_multiplatform/src/features/release/widget/release/release_tabs_layout.dart';
 import 'package:aniliberty_multiplatform/src/features/release/widget/scope/scope.dart';
 import 'package:aniliberty_multiplatform/src/features/release/widget/widget_model/widget_model.dart';
+import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ReleaseScreen extends StatefulWidget {
-  const ReleaseScreen({super.key});
+  final bool showComments;
+
+  const ReleaseScreen({this.showComments = false, super.key});
 
   @override
   State<ReleaseScreen> createState() => _ReleaseScreenState();
@@ -22,13 +33,7 @@ class _ReleaseScreenState extends State<ReleaseScreen> {
     super.initState();
     _releaseWM = ReleaseScope.releaseWMOf(context, listen: false);
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) {
-        return;
-      }
-
-      _releaseWM.read();
-    });
+    _releaseWM.read();
   }
 
   @override
@@ -38,13 +43,44 @@ class _ReleaseScreenState extends State<ReleaseScreen> {
       child: ReleaseStateBuilder(
         builder: (context, state, _) => AnimateSwitchLayout(
           child: state.map(
-            idle: (_) => const ProgressLayout(),
-            progress: (_) => const ProgressLayout(),
-            success: (value) => _SuccessLayout(value.release),
-            error: (_) => ErrorLayout(onTap: _releaseWM.read),
+            idle: (_) => const _PendingLayout(),
+            progress: (_) => const _PendingLayout(),
+            success: (value) => widget.showComments
+                ? CommentsScreen(
+                    releaseId: value.release.id,
+                    closed: value.release.isCommentsClosed ?? false,
+                  )
+                : _SuccessLayout(value.release),
+            error: (_) => _PendingLayout(onRetry: _releaseWM.read),
           ),
         ),
       ),
+    ),
+  );
+}
+
+class _PendingLayout extends StatelessWidget {
+  final VoidCallback? onRetry;
+
+  const _PendingLayout({this.onRetry});
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: Column(
+      children: [
+        Padding(
+          padding: context.spacingH,
+          child: const BackButtonLayout(),
+        ),
+        Expanded(
+          child: switch (onRetry) {
+            null => const ProgressLayout(),
+            final retry => SingleChildScrollView(
+              child: ErrorLayout(onTap: retry),
+            ),
+          },
+        ),
+      ],
     ),
   );
 }
@@ -55,132 +91,136 @@ class _SuccessLayout extends StatelessWidget {
   const _SuccessLayout(this.animeRelease);
 
   @override
-  Widget build(BuildContext context) => AnimateSwitchLayout(
-    child: context.windowSize.maybeMapWidth(
-      orElse: () => _ExpandedLayout(
-        animeRelease: animeRelease,
-        key: const Key('expanded'),
+  Widget build(BuildContext context) {
+    final padding = context.spacingAllOrSa;
+    final paddingH = context.spacingHOrSa;
+    return ReleaseProgress(
+      release: animeRelease,
+      child: CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: padding.copyWith(bottom: 16),
+            sliver: const SliverToBoxAdapter(child: BackButtonLayout()),
+          ),
+          SliverPadding(
+            padding: paddingH,
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 12,
+                children: [
+                  _ReleaseHeader(animeRelease),
+                  ReleaseStatistics(release: animeRelease),
+                  ReleaseAccountActions(release: animeRelease),
+                  if (animeRelease.notification case final notice?
+                      when notice.trim().isNotEmpty)
+                    Card(
+                      margin: EdgeInsets.zero,
+                      color: Theme.of(context).colorScheme.secondaryContainer,
+                      child: ListTile(
+                        leading: const Icon(Icons.campaign_outlined),
+                        title: Text(notice),
+                      ),
+                    ),
+                  _DescriptionLayout(animeRelease.description),
+                  const ReleaseTabsLayout(),
+                ],
+              ),
+            ),
+          ),
+          SliverPadding(
+            padding: padding.copyWith(top: 16),
+            sliver: ReleaseTabsBodyLayout(animeRelease: animeRelease),
+          ),
+        ],
       ),
-      compact: () => _CompactLayout(
-        animeRelease: animeRelease,
-        key: const Key('compact'),
-      ),
-    ),
+    );
+  }
+}
+
+class _ReleaseHeader extends StatelessWidget {
+  final AnimeReleaseModel release;
+
+  const _ReleaseHeader(this.release);
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final poster = _PosterLayout(release);
+      final details = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 12,
+        children: [
+          _ReleaseNameLayout(release),
+          _MainLabelsRow(animeRelease: release),
+          _InfoCardsGrid(animeRelease: release),
+          _PlayActions(release),
+        ],
+      );
+      if (WindowSize(constraints.biggest).isCompactWidth) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
+          children: [poster, details],
+        );
+      }
+
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 16,
+        children: [
+          Flexible(child: poster),
+          Expanded(child: details),
+        ],
+      );
+    },
   );
 }
 
-class _CompactLayout extends StatelessWidget {
-  final AnimeReleaseModel animeRelease;
+class _PlayActions extends StatelessWidget {
+  final AnimeReleaseModel release;
 
-  const _CompactLayout({required this.animeRelease, super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final padding = context.spacingAllOrSa;
-    final paddingH = context.spacingHOrSa;
-    return CustomScrollView(
-      slivers: [
-        SliverPadding(
-          padding: padding.copyWith(bottom: 16),
-          sliver: const SliverToBoxAdapter(child: BackButtonLayout()),
-        ),
-        SliverPadding(
-          padding: paddingH,
-          sliver: SliverToBoxAdapter(child: _PosterLayout(animeRelease)),
-        ),
-        const SliverToBoxAdapter(child: SizedBox(height: 16)),
-        SliverPadding(
-          padding: paddingH,
-          sliver: SliverToBoxAdapter(child: _ReleaseNameLayout(animeRelease)),
-        ),
-        const SliverToBoxAdapter(child: SizedBox(height: 8)),
-        SliverPadding(
-          padding: paddingH,
-          sliver: SliverToBoxAdapter(
-            child: _MainLabelsRow(animeRelease: animeRelease),
-          ),
-        ),
-        const SliverToBoxAdapter(child: SizedBox(height: 8)),
-        SliverPadding(
-          padding: paddingH,
-          sliver: SliverToBoxAdapter(
-            child: _InfoCardsGrid(animeRelease: animeRelease),
-          ),
-        ),
-        SliverPadding(
-          padding: paddingH.copyWith(top: 16, bottom: 8),
-          sliver: SliverToBoxAdapter(
-            child: _DescriptionLayout(animeRelease.description),
-          ),
-        ),
-        SliverPadding(
-          padding: paddingH,
-          sliver: const SliverToBoxAdapter(child: ReleaseTabsLayout()),
-        ),
-        SliverPadding(
-          padding: padding.copyWith(top: 16),
-          sliver: ReleaseTabsBodyLayout(animeRelease: animeRelease),
-        ),
-      ],
-    );
-  }
-}
-
-class _ExpandedLayout extends StatelessWidget {
-  final AnimeReleaseModel animeRelease;
-
-  const _ExpandedLayout({required this.animeRelease, super.key});
+  const _PlayActions(this.release);
 
   @override
   Widget build(BuildContext context) {
-    final padding = context.spacingAllOrSa;
-    final paddingH = context.spacingHOrSa;
-    return CustomScrollView(
-      slivers: [
-        SliverPadding(
-          padding: padding.copyWith(bottom: 16),
-          sliver: const SliverToBoxAdapter(child: BackButtonLayout()),
-        ),
-        SliverPadding(
-          padding: paddingH,
-          sliver: SliverToBoxAdapter(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                _PosterLayout(animeRelease),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 16,
-                    children: [
-                      _ReleaseNameLayout(animeRelease),
-                      _MainLabelsRow(animeRelease: animeRelease),
-                      _InfoCardsGrid(animeRelease: animeRelease),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+    final restriction = releaseRestriction(release);
+    if (restriction != null) return Text(restriction);
+
+    final episodes = release.episodes;
+    final first = episodes == null
+        ? null
+        : minBy(episodes, (episode) => episode.sortOrder);
+    final external = release.externalPlayer;
+    final uri = external == null ? null : Uri.tryParse(external);
+
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        if (first != null)
+          FilledButton.icon(
+            onPressed: () => _play(context, first.id),
+            icon: const Icon(Icons.play_arrow_rounded),
+            label: const Text('Смотреть'),
           ),
-        ),
-        SliverPadding(
-          padding: paddingH.copyWith(top: 16, bottom: 8),
-          sliver: SliverToBoxAdapter(
-            child: _DescriptionLayout(animeRelease.description),
+        if (uri != null &&
+            uri.hasAuthority &&
+            (uri.scheme.isEmpty || uri.isScheme('https')))
+          OutlinedButton.icon(
+            onPressed: () => _external(context, uri),
+            icon: const Icon(Icons.open_in_new),
+            label: const Text('Внешний плеер'),
           ),
-        ),
-        SliverPadding(
-          padding: paddingH,
-          sliver: const SliverToBoxAdapter(child: ReleaseTabsLayout()),
-        ),
-        SliverPadding(
-          padding: padding.copyWith(top: 16),
-          sliver: ReleaseTabsBodyLayout(animeRelease: animeRelease),
-        ),
       ],
     );
   }
+
+  void _play(BuildContext context, String id) =>
+      ReleaseScope.releaseWMOf(context, listen: false).openEpisode(id);
+
+  void _external(BuildContext context, Uri uri) =>
+      unawaited(openExternalLink(context, uri.replace(scheme: 'https')));
 }
 
 class _PosterLayout extends StatelessWidget {
@@ -206,13 +246,50 @@ class _PosterLayout extends StatelessWidget {
           expanded: 460,
           large: 520,
         ),
-        child: StorageNetworkImage(
-          src: animeRelease.poster.optimized.src,
-          thumbnail: animeRelease.poster.optimized.thumbnail,
+        child: Tooltip(
+          message: 'Открыть постер',
+          child: InkWell(
+            onTap: () => _openPoster(context),
+            child: StorageNetworkImage(
+              src: animeRelease.poster.optimized.src,
+              thumbnail: animeRelease.poster.optimized.thumbnail,
+            ),
+          ),
         ),
       ),
     ),
   );
+
+  void _openPoster(BuildContext context) {
+    unawaited(
+      showDialog<void>(
+        context: context,
+        builder: (context) => Dialog.fullscreen(
+          child: SafeArea(
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: InteractiveViewer(
+                    child: Center(
+                      child: AspectRatio(
+                        aspectRatio: 2 / 3,
+                        child: StorageNetworkImage(
+                          src:
+                              animeRelease.poster.src ??
+                              animeRelease.poster.optimized.src,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const Positioned(top: 8, right: 8, child: CloseButton()),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _ReleaseNameLayout extends StatelessWidget {
@@ -237,13 +314,14 @@ class _ReleaseNameLayout extends StatelessWidget {
             height: 1.2,
           ),
         ),
-        Text(
-          animeRelease.name.english ?? '<unknown>',
-          style: textTheme.titleMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-            fontWeight: FontWeight.w500,
+        if (animeRelease.name.english case final english?)
+          Text(
+            english,
+            style: textTheme.titleMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w500,
+            ),
           ),
-        ),
       ],
     );
   }
@@ -258,10 +336,13 @@ class _MainLabelsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Row(
+    return Wrap(
       spacing: 8,
       children: [
-        // Возрастной рейтинг
+        if (animeRelease.isOngoing)
+          const Chip(label: Text('Онгоинг'))
+        else if (animeRelease.isInProduction)
+          const Chip(label: Text('В озвучке')),
         Tooltip(
           message: animeRelease.ageRating.description,
           child: Chip(
@@ -280,18 +361,22 @@ class _MainLabelsRow extends StatelessWidget {
             ),
           ),
         ),
-        Chip(
-          avatar: const Icon(Icons.calendar_today_rounded),
-          label: Text(animeRelease.publishDay.description),
-          backgroundColor: theme.colorScheme.onSurface,
-          shape: context.resolver.chipShape,
-          side: BorderSide.none,
-          iconTheme: IconThemeData(color: theme.colorScheme.surface, size: 18),
-          labelStyle: theme.textTheme.labelLarge?.copyWith(
-            color: theme.colorScheme.surface,
-            fontWeight: FontWeight.w600,
+        if (animeRelease.isOngoing || animeRelease.isInProduction)
+          Chip(
+            avatar: const Icon(Icons.calendar_today_rounded),
+            label: Text(animeRelease.publishDay.description),
+            backgroundColor: theme.colorScheme.onSurface,
+            shape: context.resolver.chipShape,
+            side: BorderSide.none,
+            iconTheme: IconThemeData(
+              color: theme.colorScheme.surface,
+              size: 18,
+            ),
+            labelStyle: theme.textTheme.labelLarge?.copyWith(
+              color: theme.colorScheme.surface,
+              fontWeight: FontWeight.w600,
+            ),
           ),
-        ),
       ],
     );
   }
@@ -309,16 +394,66 @@ class _InfoCardsGrid extends StatelessWidget {
     children: [
       _InfoRow(label: 'Тип', value: animeRelease.type.description ?? '—'),
       _InfoRow(label: 'Сезон', value: animeRelease.season.description ?? '—'),
-      _InfoRow(label: 'Жанры', value: animeRelease.genresLabel),
+      if (animeRelease.genres case final genres? when genres.isNotEmpty)
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final genre in genres)
+              ActionChip(
+                onPressed: () => _openGenre(context, genre.id),
+                label: Text(genre.name),
+              ),
+          ],
+        ),
       _InfoRow(label: 'Год выхода', value: animeRelease.year.toString()),
-      _InfoRow(label: 'Длительность', value: animeRelease.averageDurationLabel),
-      _InfoRow(label: 'Всего эпизодов', value: animeRelease.episodesTotalLabel),
+      if (_duration case final duration?)
+        _InfoRow(label: 'Длительность серии', value: duration),
+      _InfoRow(label: 'Вышло эпизодов', value: _count),
       _InfoRow(
-        label: 'Общее время просмотра',
-        value: animeRelease.totalWatchTimeLabel,
+        label: 'Время просмотра',
+        value: _watchDuration,
       ),
     ],
   );
+
+  String get _count {
+    final available = animeRelease.episodes?.length;
+    final total = animeRelease.episodesTotal;
+    if (available == null) return '—';
+    return total != null && total > available
+        ? '$available из $total'
+        : '$available';
+  }
+
+  String? get _duration {
+    if (animeRelease.averageDurationOfEpisode != null) {
+      return animeRelease.averageDurationLabel;
+    }
+    final durations = animeRelease.episodes
+        ?.map((e) => e.duration)
+        .where((seconds) => seconds > 0);
+    if (durations == null || durations.isEmpty) return null;
+    final minutes = (durations.average / 60).round();
+    return minutes == 0 ? 'Меньше минуты' : '≈ $minutes мин.';
+  }
+
+  String get _watchDuration {
+    final seconds = animeRelease.episodes?.map((e) => e.duration).sum;
+    if (seconds == null || seconds == 0) {
+      return animeRelease.totalWatchTimeLabel;
+    }
+
+    final minutes = seconds ~/ 60;
+    if (minutes == 0) return 'Меньше минуты';
+    if (minutes < 60) return '$minutes мин.';
+    return '${minutes ~/ 60} ч. ${minutes % 60} мин.';
+  }
+
+  void _openGenre(BuildContext context, int genreId) =>
+      ReleasesScope.navigationInteractorOf(
+        context,
+        listen: false,
+      ).openGenre(genreId);
 }
 
 class _InfoRow extends StatelessWidget {

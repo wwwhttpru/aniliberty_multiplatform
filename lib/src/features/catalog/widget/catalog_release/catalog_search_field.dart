@@ -1,3 +1,5 @@
+import 'package:aniliberty_multiplatform/src/features/catalog/domain/domain.dart';
+import 'package:aniliberty_multiplatform/src/features/catalog/widget/consumer/catalog_filter_state_consumer.dart';
 import 'package:aniliberty_multiplatform/src/features/catalog/widget/scope/catalog_scope.dart';
 import 'package:aniliberty_multiplatform/src/features/catalog/widget/widget_model/catalog_release_wm.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,50 +25,68 @@ class _CatalogSearchFieldState extends State<CatalogSearchField> {
 
     _controller = TextEditingController(
       text: _catalogReleaseWM.search,
-    )..addListener(_onChanged);
+    );
   }
 
   @override
   void dispose() {
-    _controller
-      ..removeListener(_onChanged)
-      ..dispose();
+    _controller.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(12),
-    child: Row(
-      children: [
-        Expanded(
-          child: TextField(
-            controller: _controller,
-            decoration: InputDecoration(
-              border: const OutlineInputBorder(
-                borderRadius: BorderRadius.all(Radius.circular(12)),
-              ),
-              hintText: 'Поиск по каталогу...',
-              suffixIcon: ValueListenableBuilder(
-                valueListenable: _controller,
-                builder: (context, value, child) {
-                  if (value.text.isNotEmpty) {
-                    return _ClearButton(onPressed: _controller.clear);
-                  }
+  Widget build(BuildContext context) => CatalogFilterStateListener(
+    listenWhen: (previous, state) =>
+        previous.filter.search != state.filter.search || state.isSubmitted,
+    listener: _syncSearch,
+    child: Padding(
+      padding: const EdgeInsets.all(12),
+      child: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: _controller,
+              onChanged: _catalogReleaseWM.onSearch,
+              decoration: InputDecoration(
+                border: const OutlineInputBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(12)),
+                ),
+                hintText: 'Поиск по каталогу...',
+                suffixIcon: ValueListenableBuilder(
+                  valueListenable: _controller,
+                  builder: (context, value, child) {
+                    if (value.text.isNotEmpty) {
+                      return _ClearButton(onPressed: _onClear);
+                    }
 
-                  return const SizedBox.shrink();
-                },
+                    return const SizedBox.shrink();
+                  },
+                ),
               ),
             ),
           ),
-        ),
-        const SizedBox(width: 12),
-        const _FilterButton(),
-      ],
+          const SizedBox(width: 12),
+          const _FilterButton(),
+        ],
+      ),
     ),
   );
 
-  void _onChanged() => _catalogReleaseWM.onSearch(_controller.text);
+  void _syncSearch(BuildContext context, CatalogFilterState state) {
+    final query = state.filter.search ?? '';
+    if (query != _catalogReleaseWM.search || _controller.text.trim() == query) {
+      return;
+    }
+    _controller.value = TextEditingValue(
+      text: query,
+      selection: TextSelection.collapsed(offset: query.length),
+    );
+  }
+
+  void _onClear() {
+    _controller.clear();
+    _catalogReleaseWM.onSearch('');
+  }
 }
 
 class _FilterButton extends StatelessWidget {

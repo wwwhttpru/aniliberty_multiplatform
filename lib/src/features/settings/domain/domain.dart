@@ -1,4 +1,5 @@
 export 'entity/app_language.dart';
+export 'entity/quick_action.dart';
 export 'entity/theme_mode.dart';
 export 'interactor/settings_navigation_interactor.dart';
 export 'repository/settings_repository.dart';

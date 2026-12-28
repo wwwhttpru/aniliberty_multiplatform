@@ -1,7 +1,10 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/datasource_v2/datasource_v2.dart';
+import 'package:aniliberty_multiplatform/src/features/release/widget/release/episode_list.dart';
 import 'package:aniliberty_multiplatform/src/features/release/widget/release/release_episodes_layout.dart';
 import 'package:aniliberty_multiplatform/src/features/release/widget/release/release_members_layout.dart';
+import 'package:aniliberty_multiplatform/src/features/release/widget/release/release_related_layout.dart';
+import 'package:aniliberty_multiplatform/src/features/torrents/widget/torrent_list.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ReleaseTabsLayout extends StatelessWidget {
@@ -9,6 +12,8 @@ class ReleaseTabsLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TabBar(
+    isScrollable: true,
+    tabAlignment: TabAlignment.start,
     padding: EdgeInsets.zero,
     splashBorderRadius: context.resolver.splashBorderRadius,
     labelPadding: const EdgeInsets.symmetric(horizontal: 12),
@@ -40,32 +45,25 @@ class ReleaseTabsBodyLayout extends StatelessWidget {
           case 0:
             return ReleaseEpisodesLayout(releaseModel: animeRelease);
           case 1:
-            // TODO(wwwhttpru): implements
-            return const _EmptyLayout();
+            return ReleaseRelatedLayout(
+              key: ValueKey(animeRelease.id),
+              releaseId: animeRelease.id,
+            );
           case 2:
             return ReleaseMembersLayout(releaseModel: animeRelease);
           case 3:
-            // TODO(wwwhttpru): implements
-            return const _EmptyLayout();
+            final restriction = releaseRestriction(animeRelease);
+            if (restriction != null) {
+              return SliverToBoxAdapter(child: Text(restriction));
+            }
+            return TorrentListSliver(
+              key: ValueKey(animeRelease.id),
+              releaseId: animeRelease.id,
+            );
         }
 
         return const SliverToBoxAdapter(child: SizedBox.shrink());
       },
     );
   }
-}
-
-class _EmptyLayout extends StatelessWidget {
-  const _EmptyLayout();
-
-  @override
-  Widget build(BuildContext context) => const SliverFillRemaining(
-    hasScrollBody: false,
-    child: ListTile(
-      contentPadding: EdgeInsets.all(8),
-      leading: Icon(Icons.construction_outlined, size: 48),
-      title: Text('Раздел в разработке'),
-      subtitle: Text('Сделаем этот раздел в ближайшее время'),
-    ),
-  );
 }

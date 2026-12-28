@@ -25,7 +25,7 @@ class EpisodeListTile extends StatelessWidget {
       child: ListTile(
         shape: context.resolver.listTileShape,
         contentPadding: context.spacingH,
-        title: Text('Эпизод ${episode.episode.toInt()}'),
+        title: Text('Эпизод ${formatOrdinal(episode.episode)}'),
         titleTextStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
           color: Theme.of(context).colorScheme.onSurface,
           fontWeight: FontWeight.w500,
@@ -51,7 +51,8 @@ class EpisodeListTile extends StatelessWidget {
       listen: false,
     );
 
-    return wm.select(episode);
+    Scaffold.of(context).closeDrawer();
+    wm.select(episode);
   }
 }
 

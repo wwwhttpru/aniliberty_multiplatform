@@ -1,3 +1,4 @@
+import 'package:aniliberty_multiplatform/src/features/genres/router/genres_route.dart';
 import 'package:aniliberty_multiplatform/src/features/release/router/release_route.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/video_player.dart';
 import 'package:yx_navigation/yx_navigation.dart';
@@ -8,8 +9,16 @@ abstract interface class IReleasesNavigationInteractor {
   /// [aliasOrId] - алиас или идентификатор релиза
   void openRelease(String aliasOrId);
 
+  void openComments(String aliasOrId);
+
   /// Открыть все последние релизы
   void openLatestAll();
+
+  /// Opens the torrent archive above the active tab.
+  void openTorrents();
+
+  /// Opens a genre without losing the current release.
+  void openGenre(int genreId);
 
   /// Открыть эпизод
   void openEpisode(String episodeId);
@@ -38,6 +47,15 @@ class ReleasesNavigationInteractor implements IReleasesNavigationInteractor {
   }
 
   @override
+  void openComments(String aliasOrId) => _releaseController.push(
+    _route.release,
+    arguments: {
+      _route.releaseAliasOrId: aliasOrId,
+      _route.section: _route.comments,
+    },
+  );
+
+  @override
   void openLatestAll() {
     final route = _route.releaseLatestAll;
 
@@ -47,6 +65,18 @@ class ReleasesNavigationInteractor implements IReleasesNavigationInteractor {
     }
 
     _releasesController.push(route);
+  }
+
+  @override
+  void openTorrents() => _releaseController.push(_route.torrents);
+
+  @override
+  void openGenre(int genreId) {
+    const route = GenresRoute();
+    _releaseController.push(
+      route.genreReleases,
+      arguments: {route.genreId: genreId.toString()},
+    );
   }
 
   @override

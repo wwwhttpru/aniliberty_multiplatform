@@ -31,12 +31,14 @@ sealed class VideoContentState with _$VideoContentState {
   /// {@macro video_content_state}
   ///
   /// Waiting for user action - initial state when no data is being loaded
-  const factory VideoContentState.idle() = _IdleVideoContentState;
+  const factory VideoContentState.idle({@Default(1) int firstPage}) =
+      _IdleVideoContentState;
 
   /// {@macro video_content_state}
   ///
   /// Loading data - video content request is in progress
-  const factory VideoContentState.progress() = _ProgressVideoContentState;
+  const factory VideoContentState.progress({@Default(1) int firstPage}) =
+      _ProgressVideoContentState;
 
   /// {@macro video_content_state}
   ///
@@ -45,10 +47,18 @@ sealed class VideoContentState with _$VideoContentState {
   /// [mediaVideoContents] - The video content model containing video items
   const factory VideoContentState.success({
     required MediaVideoContentsModel mediaVideoContents,
+    required AnimeCommonPaginationModel pagination,
+    @Default(1) int firstPage,
+    @Default(false) bool requestingPrevious,
+    @Default(VideoPageStatus.ready) VideoPageStatus more,
   }) = _SuccessVideoContentState;
 
   /// {@macro video_content_state}
   ///
   /// An error occurred - video content loading failed
-  const factory VideoContentState.error() = _ErrorVideoContentState;
+  const factory VideoContentState.error({@Default(1) int firstPage}) =
+      _ErrorVideoContentState;
 }
+
+/// Tracks requests after the first page without discarding visible items.
+enum VideoPageStatus { ready, loading, failed }

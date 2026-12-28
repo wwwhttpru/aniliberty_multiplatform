@@ -2,8 +2,6 @@ import 'dart:async';
 
 import 'package:aniliberty_multiplatform/src/features/release/release.dart';
 import 'package:aniliberty_multiplatform/src/features/search/domain/domain.dart';
-import 'package:meta/meta.dart';
-import 'package:rxdart/rxdart.dart';
 
 /// {@template i_anime_search_wm}
 /// Interface for anime search widget model.
@@ -17,6 +15,9 @@ abstract interface class IAnimeSearchWM {
 
   /// Processes the input text.
   void search(String value);
+
+  /// Runs the current query again without waiting for input.
+  void retry();
 
   /// Opens the release.
   ///
@@ -46,12 +47,6 @@ final class AnimeSearchWM implements IAnimeSearchWM {
   @override
   String query;
 
-  /// Controller for the search query.
-  StreamController<String>? _searchQueryController;
-
-  /// Subscription for the search query.
-  StreamSubscription<String>? _searchQuerySubscription;
-
   /// {@macro anime_search_wm}
   ///
   /// Creates a new instance of [AnimeSearchWM].
@@ -64,23 +59,6 @@ final class AnimeSearchWM implements IAnimeSearchWM {
     required this._searchNavigationInteractor,
     required this._releasesNavigationInteractor,
   }) : query = '';
-
-  @mustCallSuper
-  Future<void> init() {
-    _searchQueryController = StreamController<String>.broadcast();
-    _searchQuerySubscription = _searchQueryController?.stream
-        .debounceTime(const Duration(milliseconds: 300))
-        .listen(_animeSearchSM.search);
-    return Future<void>.value();
-  }
-
-  @mustCallSuper
-  Future<void> dispose() async {
-    await _searchQuerySubscription?.cancel();
-    _searchQuerySubscription = null;
-    await _searchQueryController?.close();
-    _searchQueryController = null;
-  }
 
   @override
   void open() => _searchNavigationInteractor.openSearch();
@@ -97,17 +75,14 @@ final class AnimeSearchWM implements IAnimeSearchWM {
 
   @override
   void search(String value) {
-    assert(
-      _searchQueryController != null,
-      '_searchQueryController must not be null',
-    );
-
     final newQuery = value.trim();
-    if (newQuery == query) {
-      return;
-    }
-
-    query = newQuery.trim();
-    _searchQueryController?.add(query);
+    if (newQuery == query) return;
+    query = newQuery;
+    unawaited(
+      _animeSearchSM.search(query, debounce: const Duration(milliseconds: 300)),
+    );
   }
+
+  @override
+  void retry() => unawaited(_animeSearchSM.search(query));
 }

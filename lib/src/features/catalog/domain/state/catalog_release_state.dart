@@ -17,6 +17,21 @@ part 'catalog_release_state.freezed.dart';
 sealed class CatalogReleaseState with _$CatalogReleaseState {
   const CatalogReleaseState._();
 
+  /// [firstPage] tracks the head of the loaded range. Pagination describes
+  /// its tail, so loading previous pages does not move the next-page cursor.
+  bool get hasPrevious =>
+      firstPage > 1 && !pagination.isInitial && pagination.totalPages > 0;
+
+  bool get isLoadingPrevious => maybeMap(
+    progress: (value) => value.requestingPrevious,
+    orElse: () => false,
+  );
+
+  bool get previousFailed => maybeMap(
+    error: (value) => value.requestingPrevious,
+    orElse: () => false,
+  );
+
   /// Returns true if the state is idle (waiting for user action or data is ready)
   bool get isIdle => maybeMap(orElse: () => false, idle: (_) => true);
 
@@ -39,6 +54,7 @@ sealed class CatalogReleaseState with _$CatalogReleaseState {
   /// [release] - The list of loaded releases
   /// [pagination] - The pagination information
   const factory CatalogReleaseState.idle({
+    @Default(1) int firstPage,
     @Default(<AnimeReleaseModel>[]) List<AnimeReleaseModel> release,
     @Default(AnimeCommonPaginationModel.initial)
     AnimeCommonPaginationModel pagination,
@@ -53,6 +69,8 @@ sealed class CatalogReleaseState with _$CatalogReleaseState {
   const factory CatalogReleaseState.progress({
     required List<AnimeReleaseModel> release,
     required AnimeCommonPaginationModel pagination,
+    @Default(1) int firstPage,
+    @Default(false) bool requestingPrevious,
   }) = _ProgressCatalogReleaseState;
 
   /// {@macro catalog_release_state}
@@ -64,6 +82,7 @@ sealed class CatalogReleaseState with _$CatalogReleaseState {
   const factory CatalogReleaseState.success({
     required List<AnimeReleaseModel> release,
     required AnimeCommonPaginationModel pagination,
+    @Default(1) int firstPage,
   }) = _SuccessCatalogReleaseState;
 
   /// {@macro catalog_release_state}
@@ -75,6 +94,8 @@ sealed class CatalogReleaseState with _$CatalogReleaseState {
   const factory CatalogReleaseState.error({
     required List<AnimeReleaseModel> release,
     required AnimeCommonPaginationModel pagination,
+    @Default(1) int firstPage,
+    @Default(false) bool requestingPrevious,
   }) = _ErrorCatalogReleaseState;
 
   /// {@macro catalog_release_state}
@@ -84,6 +105,7 @@ sealed class CatalogReleaseState with _$CatalogReleaseState {
   /// [release] - Empty list of releases
   /// [pagination] - Initial pagination information
   const factory CatalogReleaseState.fatalError({
+    @Default(1) int firstPage,
     @Default(<AnimeReleaseModel>[]) List<AnimeReleaseModel> release,
     @Default(AnimeCommonPaginationModel.initial)
     AnimeCommonPaginationModel pagination,

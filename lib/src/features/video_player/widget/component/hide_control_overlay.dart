@@ -3,11 +3,14 @@ import 'dart:async';
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/domain/domain.dart';
 import 'package:aniliberty_multiplatform/src/features/video_player/widget/scope/scope.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 class HideControlOverlay extends StatefulWidget {
   /// Controls to display.
   final Widget controls;
+  final bool tvMode;
 
   /// Additional controls to display.
   final List<Widget> additionalControls;
@@ -17,6 +20,7 @@ class HideControlOverlay extends StatefulWidget {
 
   const HideControlOverlay({
     required this.controls,
+    required this.tvMode,
     required this.additionalControls,
     required this.child,
     super.key,
@@ -28,7 +32,9 @@ class HideControlOverlay extends StatefulWidget {
 
 class _HideControlOverlayState extends State<HideControlOverlay> {
   /// Delay to hide controls.
-  Duration get _hideDelay => context.readPlatformType.isMobile
+  Duration get _hideDelay => widget.tvMode
+      ? const Duration(seconds: 6)
+      : context.readPlatformType.isMobile
       ? const Duration(seconds: 2)
       : const Duration(seconds: 3);
 
@@ -49,6 +55,7 @@ class _HideControlOverlayState extends State<HideControlOverlay> {
 
   /// Timer to hide controls after a delay.
   Timer? _timer;
+  final _remoteFocus = FocusNode();
 
   @override
   void initState() {
@@ -85,7 +92,7 @@ class _HideControlOverlayState extends State<HideControlOverlay> {
     final infoSM = PlayerEpisodeScope.infoSMOf(context);
     if (infoSM != _infoSM) {
       _infoSM = infoSM;
-      _isPlayingSubscription.cancel();
+      unawaited(_isPlayingSubscription.cancel());
       _isPlayingSubscription = _createIsPlayingSubscription();
       _isPlaying = _infoSM.state.isPlaying;
       _visible.value = true;
@@ -95,9 +102,10 @@ class _HideControlOverlayState extends State<HideControlOverlay> {
 
   @override
   void dispose() {
-    _isPlayingSubscription.cancel();
+    unawaited(_isPlayingSubscription.cancel());
     _timer?.cancel();
     _visible.dispose();
+    _remoteFocus.dispose();
     super.dispose();
   }
 
@@ -111,11 +119,15 @@ class _HideControlOverlayState extends State<HideControlOverlay> {
   ///
   /// [isPlaying] - the new playing state of the video.
   void _onIsPlayingChanged(bool isPlaying) {
-    if (_isPlaying == isPlaying) {
+    if (!mounted || _isPlaying == isPlaying) {
       return;
     }
     _isPlaying = isPlaying;
-    _isPlaying ? _startHideTimer() : _showControls();
+    if (_isPlaying) {
+      _startHideTimer();
+    } else {
+      _showControls();
+    }
   }
 
   void _startHideTimer() {
@@ -134,6 +146,7 @@ class _HideControlOverlayState extends State<HideControlOverlay> {
       return;
     }
     _visible.value = false;
+    if (widget.tvMode) _remoteFocus.requestFocus();
   }
 
   void _showControls() {
@@ -160,37 +173,289 @@ class _HideControlOverlayState extends State<HideControlOverlay> {
   /// Handles the pointer up event.
   void _onPointerUp() => _startHideTimer();
 
+  void _toggleControls() {
+    if (!_visible.value || !_isPlaying) {
+      _showControls();
+      return;
+    }
+    _timer?.cancel();
+    _visible.value = false;
+  }
+
+  KeyEventResult _onKeyEvent(FocusNode node, KeyEvent event) {
+    if (!widget.tvMode || event is! KeyDownEvent) return KeyEventResult.ignored;
+    final visible = _visible.value;
+    _showControls();
+    if (visible) return KeyEventResult.ignored;
+
+    final key = event.logicalKey;
+    if (key == LogicalKeyboardKey.select ||
+        key == LogicalKeyboardKey.enter ||
+        key == LogicalKeyboardKey.space) {
+      final control = PlayerEpisodeScope.controlWMOf(context, listen: false);
+      unawaited(control.playOrPause());
+      return KeyEventResult.handled;
+    }
+    return {
+          LogicalKeyboardKey.arrowRight,
+          LogicalKeyboardKey.arrowLeft,
+          LogicalKeyboardKey.arrowDown,
+          LogicalKeyboardKey.arrowUp,
+        }.contains(key)
+        ? KeyEventResult.handled
+        : KeyEventResult.ignored;
+  }
+
   @override
-  Widget build(BuildContext context) => Stack(
-    fit: StackFit.expand,
-    children: [
-      Listener(
-        child: widget.child,
-        behavior: HitTestBehavior.opaque,
-        onPointerDown: (_) => _onPointerDown(),
-        onPointerMove: (_) => _onPointerMove(),
-        onPointerUp: (_) => _onPointerUp(),
-        onPointerHover: (_) => _onPointerHover(),
-      ),
-      ...widget.additionalControls,
-      ValueListenableBuilder(
-        valueListenable: _visible,
-        builder: (context, isShowControls, child) => AnimatedSwitcher(
-          duration: const Duration(milliseconds: 300),
-          transitionBuilder: (child, animation) => FadeTransition(
-            opacity: animation,
-            child: child,
-          ),
-          child: isShowControls ? child : const SizedBox.shrink(),
-        ),
-        child: Listener(
-          behavior: HitTestBehavior.translucent,
-          onPointerDown: (_) => _onPointerDown(),
-          onPointerMove: (_) => _onPointerMove(),
+  Widget build(BuildContext context) => Focus(
+    focusNode: _remoteFocus,
+    canRequestFocus: widget.tvMode,
+    skipTraversal: true,
+    onKeyEvent: _onKeyEvent,
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        Listener(
+          behavior: HitTestBehavior.opaque,
+          onPointerDown: widget.tvMode ? (_) => _onPointerDown() : null,
+          onPointerMove: widget.tvMode ? (_) => _onPointerMove() : null,
+          onPointerUp: (_) => _onPointerUp(),
           onPointerHover: (_) => _onPointerHover(),
-          child: widget.controls,
+          child: widget.tvMode
+              ? widget.child
+              : _GestureSurface(
+                  onTap: _toggleControls,
+                  onInteraction: _showControls,
+                  child: widget.child,
+                ),
+        ),
+        ...widget.additionalControls,
+        ValueListenableBuilder(
+          valueListenable: _visible,
+          builder: (context, isShowControls, child) => AnimatedSwitcher(
+            duration: const Duration(milliseconds: 300),
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: child,
+            ),
+            child: isShowControls ? child : const SizedBox.shrink(),
+          ),
+          child: Listener(
+            behavior: HitTestBehavior.translucent,
+            onPointerDown: (_) => _onPointerDown(),
+            onPointerMove: (_) => _onPointerMove(),
+            onPointerHover: (_) => _onPointerHover(),
+            child: widget.controls,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Sits below the controls so buttons and the timeline own their gestures.
+class _GestureSurface extends StatefulWidget {
+  final Widget child;
+  final VoidCallback onTap;
+  final VoidCallback onInteraction;
+  const _GestureSurface({
+    required this.child,
+    required this.onTap,
+    required this.onInteraction,
+  });
+
+  @override
+  State<_GestureSurface> createState() => _GestureSurfaceState();
+}
+
+class _GestureSurfaceState extends State<_GestureSurface> {
+  static const _edge = 0.35;
+  static const _holdDelay = Duration(milliseconds: 450);
+  static const _millisecondsPerPixel = 250;
+
+  double _doubleTapX = 0;
+  Completer<void>? _hold;
+  ({double x, Duration position, Duration duration})? _drag;
+  Duration? _preview;
+  String? _hint;
+  Timer? _hintTimer;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (ModalRoute.isCurrentOf(context) == false) {
+      _reset();
+    }
+  }
+
+  void _reset() {
+    _hintTimer?.cancel();
+    _hold?.complete();
+    _hold = null;
+    _drag = null;
+    _preview = null;
+    _hint = null;
+  }
+
+  @override
+  void dispose() {
+    _reset();
+    super.dispose();
+  }
+
+  void _onDoubleTap() {
+    final width = context.size?.width ?? 0;
+    if (width <= 0) return;
+    final control = PlayerEpisodeScope.controlWMOf(context, listen: false);
+    final fraction = _doubleTapX / width;
+    widget.onInteraction();
+    if (fraction < _edge) {
+      unawaited(control.seekPrev());
+      _flash('−10 с');
+    } else if (fraction > 1 - _edge) {
+      unawaited(control.seekNext());
+      _flash('+10 с');
+    } else {
+      unawaited(control.toggleFullscreen());
+    }
+  }
+
+  void _flash(String message) {
+    _hintTimer?.cancel();
+    setState(() => _hint = message);
+    _hintTimer = Timer(const Duration(milliseconds: 650), () {
+      if (mounted) setState(() => _hint = null);
+    });
+  }
+
+  void _startHold(LongPressStartDetails details) {
+    final scope = PlayerEpisodeScope.containerOf(context, listen: false);
+    if (!scope.infoSM.state.isPlaying || _hold != null) return;
+    final held = Completer<void>();
+    _hintTimer?.cancel();
+    setState(() {
+      _hold = held;
+      _hint = '2×';
+    });
+    unawaited(scope.controlWM.boostWhile(held.future));
+  }
+
+  void _endHold() {
+    final held = _hold;
+    if (held == null) return;
+    held.complete();
+    setState(() {
+      _hold = null;
+      _hint = null;
+    });
+  }
+
+  void _startDrag(DragStartDetails details) {
+    final value = PlayerEpisodeScope.infoSMOf(context, listen: false).state;
+    if (!value.isInitialized || value.duration <= Duration.zero) return;
+    _hintTimer?.cancel();
+    _hint = null;
+    _drag = (
+      x: details.localPosition.dx,
+      position: value.position,
+      duration: value.duration,
+    );
+    widget.onInteraction();
+  }
+
+  void _dragTo(DragUpdateDetails details) {
+    final start = _drag;
+    if (start == null) return;
+    final delta = ((details.localPosition.dx - start.x) * _millisecondsPerPixel)
+        .round();
+    final target = (start.position.inMilliseconds + delta).clamp(
+      0,
+      start.duration.inMilliseconds,
+    );
+    setState(() => _preview = Duration(milliseconds: target));
+    widget.onInteraction();
+  }
+
+  void _endDrag({required bool commit}) {
+    final target = _preview;
+    _drag = null;
+    if (target == null) return;
+    setState(() => _preview = null);
+    if (commit) {
+      final control = PlayerEpisodeScope.controlWMOf(context, listen: false);
+      unawaited(control.seekTo(target));
+    }
+  }
+
+  String _timestamp(Duration value) {
+    final minutes = value.inMinutes.toString().padLeft(2, '0');
+    final seconds = value.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return '$minutes:$seconds';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final preview = _preview;
+    final label = preview == null ? _hint : _timestamp(preview);
+    return RawGestureDetector(
+      gestures: {
+        LongPressGestureRecognizer:
+            GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
+              () => LongPressGestureRecognizer(duration: _holdDelay),
+              (recognizer) => recognizer
+                ..onLongPressStart = _startHold
+                ..onLongPressCancel = _endHold
+                ..onLongPressEnd = (_) => _endHold(),
+            ),
+      },
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        onDoubleTapDown: (details) => _doubleTapX = details.localPosition.dx,
+        onDoubleTap: _onDoubleTap,
+        dragStartBehavior: DragStartBehavior.down,
+        onHorizontalDragStart: _startDrag,
+        onHorizontalDragUpdate: _dragTo,
+        onHorizontalDragCancel: () => _endDrag(commit: false),
+        onHorizontalDragEnd: (_) => _endDrag(commit: true),
+        child: Listener(
+          behavior: HitTestBehavior.opaque,
+          onPointerCancel: (_) {
+            // An accepted drag can still receive onHorizontalDragEnd after
+            // system cancellation. Discard its preview before that callback.
+            _endDrag(commit: false);
+            _endHold();
+          },
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              widget.child,
+              if (label != null)
+                IgnorePointer(
+                  child: Center(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Colors.black87,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 10,
+                        ),
+                        child: Text(
+                          label,
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(color: Colors.white),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
-    ],
-  );
+    );
+  }
 }

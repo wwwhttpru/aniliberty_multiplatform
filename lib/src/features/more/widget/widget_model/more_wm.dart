@@ -1,21 +1,31 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/features/app_status/app_status.dart';
 import 'package:aniliberty_multiplatform/src/features/auth/auth.dart';
+import 'package:aniliberty_multiplatform/src/features/library/domain/library.dart';
+import 'package:aniliberty_multiplatform/src/features/more/router/more_route.dart';
 import 'package:aniliberty_multiplatform/src/features/settings/settings.dart';
 import 'package:meta/meta.dart';
+import 'package:yx_navigation/yx_navigation.dart';
 
 /// {@template more_wm}
 /// Widget model for the more screen
 /// {@endtemplate}
 abstract interface class IMoreWM {
+  void openProfile();
+  void openHistory();
+  void openQueue();
+  void openTogether();
+  void openProject(ProjectPage page);
+  void openLibrary(LibrarySection section);
+
   /// Open login screen
   void openLogin();
 
   /// Open help screen
-  void openHelp();
+  Uri get help;
 
   /// Open bug report screen
-  void openBugReport();
+  Uri get bugReport;
 
   /// Open general settings screen
   void openGeneralSettings();
@@ -30,6 +40,23 @@ abstract interface class IMoreWM {
 /// {@macro more_wm}
 @immutable
 class MoreWM implements IMoreWM {
+  final MoreRoute _route;
+  final NavigationController _controller;
+
+  @override
+  void openProfile() => _controller.push(_route.profile);
+  @override
+  void openProject(ProjectPage page) => _controller.push(_route.project(page));
+  @override
+  void openTogether() => _controller.push(_route.together);
+  @override
+  void openQueue() => _controller.push(_route.queue);
+  @override
+  void openHistory() => _controller.push(_route.history);
+  @override
+  void openLibrary(LibrarySection section) =>
+      _controller.push(_route.library(section));
+
   /// Navigation controller for managing routes
   final IAuthNavigationInteractor _authNavigationInteractor;
 
@@ -42,15 +69,13 @@ class MoreWM implements IMoreWM {
   /// App url config
   final AppUrlConfig _appUrlConfig;
 
-  /// Url launcher for opening urls
-  final UrlLauncher _urlLauncher;
-
   /// {@macro more_wm}
   const MoreWM({
+    required this._route,
+    required this._controller,
     required this._authNavigationInteractor,
     required this._settingsNavigationInteractor,
     required this._appStatusNavigationInteractor,
-    required this._urlLauncher,
     required this._appUrlConfig,
   });
 
@@ -58,24 +83,10 @@ class MoreWM implements IMoreWM {
   void openLogin() => _authNavigationInteractor.openLogin();
 
   @override
-  void openHelp() {
-    if (!_urlLauncher.state.isIdle) {
-      return;
-    }
-
-    final url = Uri.parse(_appUrlConfig.technicalSupport);
-    return _urlLauncher.open(url);
-  }
+  Uri get help => Uri.parse(_appUrlConfig.technicalSupport);
 
   @override
-  void openBugReport() {
-    if (!_urlLauncher.state.isIdle) {
-      return;
-    }
-
-    final url = Uri.parse(_appUrlConfig.bugReport);
-    return _urlLauncher.open(url);
-  }
+  Uri get bugReport => Uri.parse(_appUrlConfig.bugReport);
 
   @override
   void openGeneralSettings() =>

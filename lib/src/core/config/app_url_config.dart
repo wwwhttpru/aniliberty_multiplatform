@@ -68,8 +68,7 @@ final class AppUrlConfigImpl implements AppUrlConfig {
   ];
 
   @override
-  String get signUp =>
-      'https://anilibria.top/app/auth/registration/newRegistration';
+  String get signUp => 'https://www.aniliberty.top/auth/registration';
 
   @override
   String get author => 'https://t.me/wwwhttpru';

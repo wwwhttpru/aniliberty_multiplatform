@@ -104,11 +104,14 @@ class _ScrollFloatingButtonState extends State<_ScrollFloatingButton> {
         child: RepaintBoundary(
           child: ValueListenableBuilder(
             valueListenable: _isVisible,
-            builder: (context, isVisible, child) => AnimatedOpacity(
-              opacity: isVisible ? 1 : 0,
-              curve: Curves.easeInOut,
-              duration: const Duration(milliseconds: 300),
-              child: child,
+            builder: (context, isVisible, child) => IgnorePointer(
+              ignoring: !isVisible,
+              child: AnimatedOpacity(
+                opacity: isVisible ? 1 : 0,
+                curve: Curves.easeInOut,
+                duration: const Duration(milliseconds: 300),
+                child: child,
+              ),
             ),
             child: ValueListenableBuilder(
               valueListenable: _scrollUp,
@@ -199,7 +202,7 @@ class _ScrollFloatingButtonState extends State<_ScrollFloatingButton> {
         (itemStartOffset <= visibleStart && itemEndOffset >= visibleEnd);
   }
 
-  void _scrollToSelectedEpisode() {
+  Future<void> _scrollToSelectedEpisode() async {
     final controller = _scrollController;
     if (controller == null || !controller.hasClients) return;
 
@@ -225,7 +228,7 @@ class _ScrollFloatingButtonState extends State<_ScrollFloatingButton> {
     final maxScrollExtent = controller.position.maxScrollExtent;
     final clampedOffset = targetOffset.clamp(0.0, maxScrollExtent);
 
-    controller.animateTo(
+    await controller.animateTo(
       clampedOffset,
       duration: const Duration(milliseconds: 150),
       curve: Curves.easeInOut,
@@ -304,7 +307,8 @@ class _EpisodesLayout extends StatelessWidget {
         itemCount: release.episodes.length,
         padding: context.spacingVOrSa.copyWith(top: 0),
         itemBuilder: (context, index) {
-          final value = release.episodes[index];
+          final value = release.episodes.elementAtOrNull(index);
+          if (value == null) return const SizedBox.shrink();
           final isSelected = value.uuid == episode?.uuid;
           return EpisodeListTile(
             key: ValueKey(value.uuid),

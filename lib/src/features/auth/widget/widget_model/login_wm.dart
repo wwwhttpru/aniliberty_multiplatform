@@ -1,4 +1,3 @@
-import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/features/auth/domain/domain.dart';
 import 'package:meta/meta.dart';
 
@@ -28,7 +27,7 @@ abstract interface class ILoginWM {
   void forgotPassword();
 
   /// Sign up
-  void signUp();
+  Uri get signUp;
 }
 
 /// {@macro login_wm}
@@ -44,10 +43,8 @@ class LoginWM implements ILoginWM {
   final IAuthNavigationInteractor _navigationInteractor;
 
   /// App url config
-  final AppUrlConfig _appUrlConfig;
-
-  /// Url launcher for opening urls
-  final UrlLauncher _urlLauncher;
+  @override
+  final Uri signUp;
 
   @override
   String get login => _loginFormSM.state.login;
@@ -60,8 +57,7 @@ class LoginWM implements ILoginWM {
     required this._loginFormSM,
     required this._loginSM,
     required this._navigationInteractor,
-    required this._appUrlConfig,
-    required this._urlLauncher,
+    required this.signUp,
   });
 
   @override
@@ -80,7 +76,7 @@ class LoginWM implements ILoginWM {
 
   @override
   void setPassword(String password) {
-    final value = password.trim();
+    final value = password;
     final current = _loginFormSM.state.password;
     if (value == current) {
       return;
@@ -107,14 +103,4 @@ class LoginWM implements ILoginWM {
 
   @override
   void forgotPassword() => _navigationInteractor.openForgetPassword();
-
-  @override
-  void signUp() {
-    final url = Uri.parse(_appUrlConfig.signUp);
-    if (!_urlLauncher.state.isIdle) {
-      return;
-    }
-
-    return _urlLauncher.open(url);
-  }
 }

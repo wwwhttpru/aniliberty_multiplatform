@@ -18,30 +18,39 @@ class NextEpisodeButton extends StatelessWidget {
         return const SizedBox.shrink();
       }
 
-      // If current episode is the last episode, return empty widget
-      final isLastEpisode = _isLastEpisode(episodes, episode);
-      if (isLastEpisode) {
+      final playlist = PlayerEpisodeScope.titleEpisodeSMOf(context)
+          .queuePlayback;
+      if (playlist != null) {
+        return ListenableBuilder(
+          listenable: playlist.queue,
+          builder: (context, _) => playlist.nextId == null
+              ? const SizedBox.shrink()
+              : _button(episode),
+        );
+      }
+      if (_isLastEpisode(episodes, episode)) {
         return const SizedBox.shrink();
       }
+      return _button(episode);
+    },
+  );
 
-      return VideoPlayerInfoStateSelector(
-        selector: (state) => _shouldShow(state, episode),
-        builder: (context, shouldShow, child) {
-          const empty = SizedBox.shrink(
-            key: ValueKey('next_episode_button_empty'),
-          );
-
-          final child = switch (shouldShow) {
-            true => _NextEpisodeButton(
-              key: const ValueKey('next_episode_button'),
-              onTap: () => _onTapNextEpisode(context),
-            ),
-            false => empty,
-          };
-
-          return AnimateSwitchLayout(child: child);
-        },
+  Widget _button(Episode episode) => VideoPlayerInfoStateSelector(
+    selector: (state) => _shouldShow(state, episode),
+    builder: (context, shouldShow, child) {
+      const empty = SizedBox.shrink(
+        key: ValueKey('next_episode_button_empty'),
       );
+
+      final child = switch (shouldShow) {
+        true => _NextEpisodeButton(
+          key: const ValueKey('next_episode_button'),
+          onTap: () => _onTapNextEpisode(context),
+        ),
+        false => empty,
+      };
+
+      return AnimateSwitchLayout(child: child);
     },
   );
 
@@ -59,6 +68,7 @@ class NextEpisodeButton extends StatelessWidget {
   ///
   /// Returns true if the next episode button should be shown, false otherwise.
   bool _shouldShow(VideoPlayerState value, Episode episode) {
+    if (!value.isInitialized || value.duration <= Duration.zero) return false;
     final ending = episode.ending;
 
     // If the ending is not set, then show button if position reaches 95% of duration

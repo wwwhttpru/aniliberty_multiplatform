@@ -15,6 +15,8 @@ import 'package:intl/intl.dart';
 part 'anime_release_model.freezed.dart';
 part 'anime_release_model.g.dart';
 
+/// Release metadata, including optional ratings and collection counts.
+/// See models.anime.releases.v1.release at <https://aniliberty.top/api/docs/v1>.
 @freezed
 abstract class AnimeReleaseModel with _$AnimeReleaseModel {
   /// Возвращает строку в формате "Год • Сезон • Тип • Возрастное ограничение"
@@ -171,6 +173,19 @@ abstract class AnimeReleaseModel with _$AnimeReleaseModel {
     @JsonKey(name: 'added_in_users_favorites')
     required int addedInUsersFavorites,
 
+    AnimeReleaseRating? rating,
+    ExternalReleaseRating? shikimori,
+    ExternalReleaseRating? mal,
+
+    @JsonKey(name: 'added_in_planned_collection') int? plannedCount,
+    @JsonKey(name: 'added_in_watched_collection') int? watchedCount,
+    @JsonKey(name: 'added_in_watching_collection') int? watchingCount,
+    @JsonKey(name: 'added_in_postponed_collection') int? postponedCount,
+    @JsonKey(name: 'added_in_abandoned_collection') int? abandonedCount,
+
+    @JsonKey(name: 'comments_count') int? commentsCount,
+    @JsonKey(name: 'is_comments_closed') bool? isCommentsClosed,
+
     /// Жанры
     @JsonKey(name: 'genres') List<AnimeGenreModel>? genres,
 
@@ -192,4 +207,30 @@ abstract class AnimeReleaseModel with _$AnimeReleaseModel {
   /// Generate Class from Map<String, Object?>
   factory AnimeReleaseModel.fromJson(Map<String, Object?> json) =>
       _$AnimeReleaseModelFromJson(json);
+}
+
+/// Aggregate votes for a release. Unrated releases have no average.
+@freezed
+abstract class AnimeReleaseRating with _$AnimeReleaseRating {
+  const factory AnimeReleaseRating({
+    required int votes,
+    double? average,
+    Map<String, int>? distribution,
+  }) = _AnimeReleaseRating;
+
+  factory AnimeReleaseRating.fromJson(Map<String, Object?> json) =>
+      _$AnimeReleaseRatingFromJson(json);
+}
+
+/// Optional rating and source links provided by Shikimori and MyAnimeList.
+@freezed
+abstract class ExternalReleaseRating with _$ExternalReleaseRating {
+  const factory ExternalReleaseRating({
+    int? votes,
+    double? rating,
+    String? url,
+  }) = _ExternalReleaseRating;
+
+  factory ExternalReleaseRating.fromJson(Map<String, Object?> json) =>
+      _$ExternalReleaseRatingFromJson(json);
 }

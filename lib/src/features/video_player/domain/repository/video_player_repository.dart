@@ -17,7 +17,7 @@ abstract interface class IVideoPlayerRepository {
   /// the title information and all available episodes.
   ///
   /// Throws an exception if the episode is not found or network request fails.
-  Future<TitleRelease> readTitleReleaseByIdFromNetwork(
+  Future<TitleRelease> loadReleaseForEpisode(
     String releaseEpisodeId,
   );
 
@@ -30,4 +30,12 @@ abstract interface class IVideoPlayerRepository {
   ///
   /// Throws an exception if the quality cannot be read from storage.
   Future<VideoQuality> readVideoQuality();
+
+  /// Persist only the user selection, never an automatic adjustment.
+  void selectVideoQuality(VideoQuality quality);
+}
+
+/// A confirmed HTTP 404. Transport errors and denied access remain retryable.
+final class MissingEpisode implements Exception {
+  const MissingEpisode();
 }

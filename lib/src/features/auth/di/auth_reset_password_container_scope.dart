@@ -95,6 +95,7 @@ class AuthResetPasswordContainerScope
     () => AuthResetPasswordFlowInteractor(
       resetPasswordSM: _resetPasswordSM.get,
       navigationInteractor: data.navigationInteractor,
+      repository: data.repository,
     ),
     init: (value) => value.init(),
     dispose: (value) => value.dispose(),

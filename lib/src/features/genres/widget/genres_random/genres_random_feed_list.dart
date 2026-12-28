@@ -28,12 +28,7 @@ class _GenresRandomFeedListState extends State<GenresRandomFeedList> {
       listen: false,
     );
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) {
-        return;
-      }
-      _genresRandomWM.read();
-    });
+    _genresRandomWM.read();
   }
 
   @override
@@ -43,8 +38,9 @@ class _GenresRandomFeedListState extends State<GenresRandomFeedList> {
     onTap: _genresRandomWM.openGenres,
     child: GenresRandomStateBuilder(
       builder: (context, state, _) => AnimateSwitchLayout(
-        child: state.maybeMap<Widget>(
-          orElse: () => const _ProgressLayout(),
+        child: state.map<Widget>(
+          idle: (_) => const _ProgressLayout(),
+          progress: (_) => const _ProgressLayout(),
           success: (success) => _SuccessLayout(success.animeGenres),
           error: (_) => ErrorLayout(onTap: _genresRandomWM.read),
         ),
@@ -73,7 +69,8 @@ class _SuccessLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _HorizontalListLayout(
     itemBuilder: (context, index) {
-      final value = animeGenres.genres[index];
+      final value = animeGenres.genres.elementAtOrNull(index);
+      if (value == null) return null;
       return GenreGridItem(
         key: ValueKey(value.id),
         animeGenre: value,

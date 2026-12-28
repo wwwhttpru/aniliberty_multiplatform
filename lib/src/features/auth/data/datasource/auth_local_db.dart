@@ -7,13 +7,19 @@ import 'package:aniliberty_multiplatform/src/features/auth/data/model/auth_token
 /// Interface for local data source that stores user authentication token
 /// {@endtemplate}
 abstract interface class IAuthLocalDB {
+  /// Opaque identity for rejecting delayed requests after an account change.
+  Object get session;
+
+  /// Cached after initialization. A null value means guest access.
+  AuthToken? get currentToken;
+
   /// Stream of authorization token changes
   Stream<AuthToken?> get tokenStream;
 
   /// Create or update authorization token in local storage
   ///
   /// [token] - Authorization token to save
-  Future<void> createOrUpdateToken(AuthToken token);
+  Future<void> createOrUpdateToken(AuthToken token, {required Object session});
 
   /// Read authorization token from local storage
   ///
@@ -21,7 +27,7 @@ abstract interface class IAuthLocalDB {
   Future<AuthToken?> readToken();
 
   /// Delete authorization token from local storage
-  Future<void> deleteToken();
+  Future<void> deleteToken({required Object session});
 }
 
 /// {@macro i_auth_local_db}
@@ -41,6 +47,15 @@ final class AuthLocalDB implements IAuthLocalDB {
 
   /// Authorization token cache
   AuthToken? _token;
+  Object _session = Object();
+  Future<void> _pending = Future<void>.value();
+  bool _closed = false;
+
+  @override
+  Object get session => _session;
+
+  @override
+  AuthToken? get currentToken => _token;
 
   /// {@macro i_auth_local_db}
   AuthLocalDB({
@@ -59,15 +74,41 @@ final class AuthLocalDB implements IAuthLocalDB {
 
   /// Closes the local data source and disposes resources
   Future<void> dispose() async {
+    _closed = true;
+    await _pending;
     await _tokenController.close();
+    _session = Object();
     _token = null;
   }
 
   @override
-  Future<void> createOrUpdateToken(AuthToken token) async {
-    final value = token.token;
-    await _keyValueDB.createOrUpdate(value);
-    _setToken(token);
+  Future<void> createOrUpdateToken(
+    AuthToken token, {
+    required Object session,
+  }) => _change(session, token);
+
+  // Check identity inside the queue so that only one concurrent login can win.
+  Future<void> _change(Object expected, AuthToken? token) {
+    final operation = _pending.then((_) async {
+      if (_closed || !identical(expected, _session)) {
+        throw const AuthSessionChanged();
+      }
+      if (token == null) {
+        await _keyValueDB.delete();
+      } else {
+        if (token.token.isEmpty) {
+          throw const FormatException('Missing authentication token');
+        }
+        await _keyValueDB.createOrUpdate(token.token);
+      }
+      _setToken(token);
+    });
+    // Return the original failure to its caller without cancelling later writes.
+    _pending = operation.then<void>(
+      (_) {},
+      onError: (Object _, StackTrace _) {},
+    );
+    return operation;
   }
 
   @override
@@ -85,13 +126,15 @@ final class AuthLocalDB implements IAuthLocalDB {
   }
 
   @override
-  Future<void> deleteToken() async {
-    await _keyValueDB.delete();
-    _setToken(null);
-  }
+  Future<void> deleteToken({required Object session}) => _change(session, null);
 
   void _setToken(AuthToken? token) {
+    _session = Object();
     _token = token;
     _tokenController.add(_token);
   }
+}
+
+final class AuthSessionChanged implements Exception {
+  const AuthSessionChanged();
 }

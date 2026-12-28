@@ -15,7 +15,7 @@ class HaveTokenButton extends StatelessWidget {
           shape: context.resolver.buttonShape,
         ),
         onPressed: state.isIdle ? () => _onPressed(context) : null,
-        child: const Text('У меня уже есть токен'),
+        child: const Text('У меня есть код из письма'),
       ),
     ),
   );
