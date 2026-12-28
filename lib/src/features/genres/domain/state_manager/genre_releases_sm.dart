@@ -3,66 +3,72 @@ import 'package:aniliberty_multiplatform/src/features/genres/domain/state/genre_
 import 'package:yx_state/yx_state.dart';
 
 /// {@template genre_releases_sm}
-/// Loads releases for a single genre, one page at a time.
+/// State manager for the genre releases screen.
+///
+/// Holds [GenreReleasesState] and loads releases for a fixed genre
+/// via [IGenresRepository]. Call [onPagination] when the user requests
+/// the next page; state transitions idle → progress → success/error → idle.
 /// {@endtemplate}
 class GenreReleasesSM extends StateManager<GenreReleasesState> {
+  /// Genre whose releases are displayed.
   final int _genreId;
+
+  /// Repository used to fetch releases.
   final IGenresRepository _repository;
 
-  Future<void>? _pendingPage;
-
+  /// Creates a state manager for the genre identified by [_genreId].
+  ///
+  /// [_repository] is used for pagination requests.
   GenreReleasesSM({
     required this._genreId,
     required this._repository,
   }) : super(const GenreReleasesState.idle());
 
-  /// A failed request restores the last successful page for the next retry.
-  Future<void> onPagination() =>
-      _pendingPage ??= handle(_loadPage).whenComplete(() {
-        _pendingPage = null;
-      });
+  /// Loads the next page of releases and appends to the state list.
+  ///
+  /// No-op if the current pagination indicates the last page.
+  void onPagination() {
+    handle((emit) async {
+      if (state.pagination.isEndOfPage) return;
+      final currentPagination = state.pagination;
+      final nextPage = currentPagination.nextPage;
 
-  Future<void> _loadPage(Emitter<GenreReleasesState> emit) async {
-    final previousPagination = state.pagination;
-    if (previousPagination.isEndOfPage) return;
+      try {
+        emit(
+          GenreReleasesState.progress(
+            release: state.release,
+            pagination: currentPagination.copyWith(currentPage: nextPage),
+          ),
+        );
 
-    final nextPage = previousPagination.nextPage;
-    final releases = state.release;
-    emit(
-      GenreReleasesState.progress(
-        release: releases,
-        pagination: previousPagination.copyWith(currentPage: nextPage),
-      ),
-    );
+        final result = await _repository.readReleasesByGenreIdFromNetwork(
+          genreId: _genreId,
+          page: nextPage,
+          limit: 15,
+        );
 
-    try {
-      final result = await _repository.readReleasesByGenreIdFromNetwork(
-        genreId: _genreId,
-        page: nextPage,
-        limit: 15,
-      );
-      if (emit.isDone) return;
-
-      final seen = releases.map((release) => release.id).toSet();
-      emit(
-        GenreReleasesState.success(
-          release: [
-            ...releases,
-            ...result.data.where((release) => seen.add(release.id)),
-          ],
-          pagination: result.meta.pagination,
-        ),
-      );
-    } on Object {
-      if (emit.isDone) return;
-      emit(
-        GenreReleasesState.error(
-          release: releases,
-          pagination: previousPagination,
-        ),
-      );
-      // Let yx_state report the original error and stack trace.
-      rethrow;
-    }
+        emit(
+          GenreReleasesState.success(
+            release: [...state.release, ...result.data],
+            pagination: result.meta.pagination,
+          ),
+        );
+      } on Object catch (error, sk) {
+        emit(
+          GenreReleasesState.error(
+            release: state.release,
+            pagination: currentPagination,
+          ),
+        );
+        addError(error, sk);
+      } finally {
+        emit(
+          GenreReleasesState.idle(
+            release: state.release,
+            pagination: state.pagination,
+          ),
+        );
+      }
+    });
   }
 }

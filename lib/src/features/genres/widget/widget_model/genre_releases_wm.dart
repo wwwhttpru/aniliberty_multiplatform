@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:aniliberty_multiplatform/src/features/genres/domain/domain.dart';
 import 'package:meta/meta.dart';
 
@@ -7,10 +5,7 @@ import 'package:meta/meta.dart';
 /// Widget model for the genre releases screen.
 /// {@endtemplate}
 abstract interface class IGenreReleasesWM {
-  /// Loads the first page, requests more releases or retries a failed request.
-  void loadNextPage();
-
-  /// Automatically loads more releases only after a successful page.
+  /// Called when the list is scrolled to load more data.
   void onScrollList();
 }
 
@@ -28,10 +23,11 @@ class GenreReleasesWM implements IGenreReleasesWM {
   });
 
   @override
-  void loadNextPage() => unawaited(_genreReleasesSM.onPagination());
-
-  @override
   void onScrollList() {
-    if (_genreReleasesSM.state.isSuccess) loadNextPage();
+    if (_genreReleasesSM.state.isProgress) {
+      return;
+    }
+
+    _genreReleasesSM.onPagination();
   }
 }
