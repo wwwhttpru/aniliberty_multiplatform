@@ -1,6 +1,9 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
+import 'package:aniliberty_multiplatform/src/features/feed/domain/feed_loadable.dart';
+import 'package:aniliberty_multiplatform/src/features/feed/domain/feed_loader.dart';
 import 'package:aniliberty_multiplatform/src/features/feed/router/feed_navigation_module.dart';
 import 'package:aniliberty_multiplatform/src/features/feed/router/feed_route.dart';
+import 'package:aniliberty_multiplatform/src/features/feed/widget/feed_section.dart';
 import 'package:meta/meta.dart';
 import 'package:yx_scope/yx_scope.dart';
 
@@ -12,12 +15,15 @@ final class FeedContainerInputScope {
   /// {@macro feed_route}
   final FeedRoute feedRoute;
 
+  final List<FeedSection<Object, Object>> sections;
+
   /// Navigation container for registering navigation module.
   final ModuleNavigationContainer navigationContainer;
 
   /// {@macro feed_container_input_scope}
   const FeedContainerInputScope({
     required this.feedRoute,
+    required this.sections,
     required this.navigationContainer,
   });
 }
@@ -25,7 +31,10 @@ final class FeedContainerInputScope {
 /// {@template feed_container_output_scope}
 /// Dependencies provided by Feed Container.
 /// {@endtemplate}
-abstract interface class FeedContainerOutputScope {}
+abstract interface class FeedContainerOutputScope {
+  List<FeedSection<Object, Object>> get sections;
+  FeedLoadable get loader;
+}
 
 /// {@template feed_container_scope}
 /// Scope for Feed Container.
@@ -35,11 +44,24 @@ abstract interface class FeedContainerOutputScope {}
 class FeedContainerScope extends DataScopeContainer<FeedContainerInputScope>
     implements FeedContainerOutputScope {
   @override
+  List<FeedSection<Object, Object>> get sections => data.sections;
+
+  @override
+  FeedLoadable get loader => _loader.get;
+
+  @override
   List<Set<AsyncDep<Object?>>> get initializeQueue => [
+    {_loader},
     {_navigationModule},
   ];
 
   FeedContainerScope({required super.data});
+
+  late final _loader = rawAsyncDep(
+    () => FeedLoader(sections),
+    init: (loader) => loader.init(),
+    dispose: (loader) => loader.dispose(),
+  );
 
   late final _route = dep<FeedRoute>(
     () => data.feedRoute,

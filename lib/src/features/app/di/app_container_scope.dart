@@ -121,7 +121,6 @@ class AppContainerScope extends DataScopeContainer<AppContainerInputScope>
       _appStatusContainerHolder,
       _authContainerHolder,
       _settingsContainerHolder,
-      _feedContainerHolder,
     },
     {_videoPlayerContainerHolder, _moreContainerHolder},
     {_releasesContainerHolder},
@@ -134,6 +133,7 @@ class AppContainerScope extends DataScopeContainer<AppContainerInputScope>
       _scheduleContainerHolder,
       _searchContainerHolder,
     },
+    {_feedContainerHolder},
   ];
 
   AppContainerScope({required super.data});
@@ -490,9 +490,33 @@ class AppContainerScope extends DataScopeContainer<AppContainerInputScope>
     dispose: (value) => value.drop(),
   );
 
+  late final _feedSections = dep<List<FeedSection<Object, Object>>>(
+    () => List.unmodifiable([
+      PromotionsFeedSection(
+        ArgumentError.checkNotNull(promotionsContainerHolder.scope),
+      ),
+      ReleasesLatestFeedList(
+        ArgumentError.checkNotNull(releasesContainerHolder.scope),
+      ),
+      ScheduleNowFeedList(
+        ArgumentError.checkNotNull(scheduleContainerHolder.scope),
+      ),
+      VideoContentRandomFeedList(
+        ArgumentError.checkNotNull(videoContentContainerHolder.scope),
+      ),
+      FranchisesRandomFeedList(
+        ArgumentError.checkNotNull(franchisesContainerHolder.scope),
+      ),
+      GenresRandomFeedList(
+        ArgumentError.checkNotNull(genresContainerHolder.scope),
+      ),
+    ]),
+  );
+
   late final _feedContainerInput = dep(
     () => FeedContainerInputScope(
       feedRoute: FeedRoute(feedTab: _appRoute.get.feedTab),
+      sections: _feedSections.get,
       navigationContainer: navigationScope.moduleNavigationContainer,
     ),
   );
