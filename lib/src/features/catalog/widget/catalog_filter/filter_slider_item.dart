@@ -1,5 +1,4 @@
-import 'dart:math' as math;
-
+import 'package:aniliberty_multiplatform/src/features/catalog/domain/catalog_year_presets.dart';
 import 'package:material_ui/material_ui.dart';
 
 class FilterSliderItem extends StatefulWidget {
@@ -48,50 +47,61 @@ class _FilterSliderItemState extends State<FilterSliderItem> {
   }
 
   @override
-  Widget build(BuildContext context) => SliderTheme(
-    data: SliderTheme.of(
-      context,
-    ).copyWith(showValueIndicator: ShowValueIndicator.never),
-    child: ValueListenableBuilder(
-      valueListenable: _notifier,
-      builder: (context, value, _) => Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 8,
-        children: [
-          if (widget.min < widget.max)
-            _YearPresets(
-              min: widget.min,
-              max: widget.max,
-              selected: value,
-              onSelected: _onChangeEnd,
-            ),
-          Row(
-            children: [
-              _TextYear(value: value.start),
-              Expanded(
-                child: RangeSlider(
-                  onChanged: _onChange,
-                  onChangeEnd: _onChangeEnd,
-                  divisions: widget.max == widget.min
-                      ? null
-                      : widget.max - widget.min,
-                  min: widget.min.toDouble(),
-                  max: widget.max.toDouble(),
-                  labels: RangeLabels(
-                    value.start.toInt().toString(),
-                    value.end.toInt().toString(),
-                  ),
-                  values: value,
-                ),
+  Widget build(BuildContext context) {
+    final presets = buildCatalogYearPresets(
+      minYear: widget.min,
+      maxYear: widget.max,
+      currentYear: DateTime.timestamp().year,
+    );
+    final periods = [
+      for (final preset in presets)
+        RangeValues(preset.fromYear.toDouble(), preset.toYear.toDouble()),
+    ];
+
+    return SliderTheme(
+      data: SliderTheme.of(
+        context,
+      ).copyWith(showValueIndicator: ShowValueIndicator.never),
+      child: ValueListenableBuilder(
+        valueListenable: _notifier,
+        builder: (context, value, _) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 8,
+          children: [
+            if (widget.min < widget.max)
+              _YearPresets(
+                periods: periods,
+                selected: value,
+                onSelected: _onChangeEnd,
               ),
-              _TextYear(value: value.end),
-            ],
-          ),
-        ],
+            Row(
+              children: [
+                _TextYear(value: value.start),
+                Expanded(
+                  child: RangeSlider(
+                    onChanged: _onChange,
+                    onChangeEnd: _onChangeEnd,
+                    divisions: widget.max == widget.min
+                        ? null
+                        : widget.max - widget.min,
+                    min: widget.min.toDouble(),
+                    max: widget.max.toDouble(),
+                    labels: RangeLabels(
+                      value.start.toInt().toString(),
+                      value.end.toInt().toString(),
+                    ),
+                    values: value,
+                  ),
+                ),
+                _TextYear(value: value.end),
+              ],
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   RangeValues _initialValue() {
     final minRange = widget.minCurrent ?? widget.min;
@@ -111,14 +121,12 @@ class _FilterSliderItemState extends State<FilterSliderItem> {
 }
 
 class _YearPresets extends StatelessWidget {
-  final int min;
-  final int max;
+  final List<RangeValues> periods;
   final RangeValues selected;
   final ValueChanged<RangeValues> onSelected;
 
   const _YearPresets({
-    required this.min,
-    required this.max,
+    required this.periods,
     required this.selected,
     required this.onSelected,
   });
@@ -128,7 +136,7 @@ class _YearPresets extends StatelessWidget {
     spacing: 8,
     runSpacing: 8,
     children: [
-      for (final period in _periods)
+      for (final period in periods)
         ChoiceChip(
           label: Text(_label(period)),
           selected: selected == period,
@@ -137,35 +145,6 @@ class _YearPresets extends StatelessWidget {
         ),
     ],
   );
-
-  List<RangeValues> get _periods {
-    final periods = <RangeValues>[];
-
-    void addPeriod(int from, int to) {
-      final start = math.max(from, min);
-      final end = math.min(to, max);
-      if (start > end) {
-        return;
-      }
-
-      periods.add(RangeValues(start.toDouble(), end.toDouble()));
-    }
-
-    final currentYear = DateTime.timestamp().year;
-    final previousYear = currentYear - 1;
-    addPeriod(currentYear, currentYear);
-    addPeriod(previousYear, previousYear);
-
-    var decadeEnd = previousYear - 1;
-    while (decadeEnd >= 2000) {
-      final decadeStart = decadeEnd - (decadeEnd % 10);
-      addPeriod(decadeStart, decadeEnd);
-      decadeEnd = decadeStart - 1;
-    }
-
-    addPeriod(min, 1999);
-    return periods;
-  }
 
   String _label(RangeValues period) {
     final start = period.start.toInt();
