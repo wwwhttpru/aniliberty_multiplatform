@@ -91,7 +91,7 @@ class _SuccessLayoutState extends State<_SuccessLayout> {
         sliver: const SliverToBoxAdapter(child: BackButtonLayout()),
       ),
       SliverPadding(
-        padding: context.spacingH.copyWith(bottom: 16),
+        padding: context.spacingH,
         sliver: SliverToBoxAdapter(
           child: Text(
             'Франшизы',
@@ -102,7 +102,7 @@ class _SuccessLayoutState extends State<_SuccessLayout> {
         ),
       ),
       SliverPadding(
-        padding: context.spacingH.copyWith(bottom: 16),
+        padding: context.spacingAll,
         sliver: SliverToBoxAdapter(
           child: LocalSearchField(
             hint: 'Поиск франшизы',
