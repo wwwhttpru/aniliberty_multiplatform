@@ -36,10 +36,13 @@ class _FilterSliderItemState extends State<FilterSliderItem> {
   void didUpdateWidget(covariant FilterSliderItem oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    if (widget.min != oldWidget.min ||
-        widget.max != oldWidget.max ||
+    final boundsChanged =
+        widget.min != oldWidget.min || widget.max != oldWidget.max;
+    final selectionChanged =
         widget.minCurrent != oldWidget.minCurrent ||
-        widget.maxCurrent != oldWidget.maxCurrent) {
+        widget.maxCurrent != oldWidget.maxCurrent;
+
+    if (boundsChanged || selectionChanged) {
       _notifier.value = _initialValue();
     }
   }
@@ -104,7 +107,10 @@ class _FilterSliderItemState extends State<FilterSliderItem> {
 
   void _onPresetSelected(ReferencesYearsValue preset) {
     _onChangeEnd(
-      RangeValues(preset.fromYear.toDouble(), preset.toYear.toDouble()),
+      RangeValues(
+        preset.fromYear.toDouble(),
+        preset.toYear.toDouble(),
+      ),
     );
   }
 
@@ -137,18 +143,20 @@ class _YearPresets extends StatelessWidget {
       for (final preset in presets)
         ChoiceChip(
           label: Text(_label(preset)),
-          selected:
-              selected.start == preset.fromYear &&
-              selected.end == preset.toYear,
+          selected: _isSelected(preset),
           showCheckmark: false,
           onSelected: (_) => onSelected(preset),
         ),
     ],
   );
 
+  bool _isSelected(ReferencesYearsValue preset) =>
+      selected.start == preset.fromYear && selected.end == preset.toYear;
+
   String _label(ReferencesYearsValue preset) {
     final start = preset.fromYear;
     final end = preset.toYear;
+
     if (end == 1999) {
       return 'до 2000';
     }

@@ -60,10 +60,10 @@ abstract class ReferencesYearsValue with _$ReferencesYearsValue {
 
   /// Groups release years into inclusive ranges, newest first.
   ///
-  /// The API lists individual years, including upcoming releases. Anchor the
-  /// shortcuts to [currentYear] so a future release cannot shift the presets.
-  /// In 2026 this gives 2026, 2025, 2020–2024, 2010–2019, 2000–2009 and
-  /// a single range for everything before 2000.
+  /// The catalog can include future releases, so the first preset starts
+  /// at [currentYear] even when [maxYear] is later.
+  /// For example, 1995–2027 in 2026 yields 2026, 2025, 2020–2024,
+  /// 2010–2019, 2000–2009 and 1995–1999.
   static List<ReferencesYearsValue> _buildPresets({
     required int minYear,
     required int maxYear,
@@ -73,33 +73,40 @@ abstract class ReferencesYearsValue with _$ReferencesYearsValue {
       return const [];
     }
 
-    final periods = <ReferencesYearsValue>[];
+    final presets = <ReferencesYearsValue>[];
 
     // Keep each preset within the catalog bounds and skip empty intersections.
-    void addPeriod(int from, int to) {
+    void addPreset(int from, int to) {
       final start = math.max(from, minYear);
       final end = math.min(to, maxYear);
       if (start > end) {
         return;
       }
 
-      periods.add(ReferencesYearsValue(fromYear: start, toYear: end));
+      presets.add(
+        ReferencesYearsValue(
+          fromYear: start,
+          toYear: end,
+        ),
+      );
     }
 
     final previousYear = currentYear - 1;
-    addPeriod(currentYear, currentYear);
-    addPeriod(previousYear, previousYear);
 
-    // The two newest years already have their own presets, so the first
-    // decade may be partial. Each next range ends just before the last one.
+    addPreset(currentYear, currentYear);
+    addPreset(previousYear, previousYear);
+
+    // The current and previous years have their own presets, so the
+    // first decade may cover only part of its calendar years.
     var decadeEnd = previousYear - 1;
     while (decadeEnd >= 2000) {
       final decadeStart = decadeEnd - (decadeEnd % 10);
-      addPeriod(decadeStart, decadeEnd);
+      addPreset(decadeStart, decadeEnd);
       decadeEnd = decadeStart - 1;
     }
 
-    addPeriod(minYear, 1999);
-    return periods;
+    addPreset(minYear, 1999);
+
+    return presets;
   }
 }
