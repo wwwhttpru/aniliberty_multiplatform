@@ -90,12 +90,19 @@ class _SuccessLayout extends StatefulWidget {
 
 class _SuccessLayoutState extends State<_SuccessLayout> {
   String _query = '';
+  List<AnimeGenreModel>? _filteredGenres;
+
+  @override
+  void didUpdateWidget(covariant _SuccessLayout oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.animeGenres, widget.animeGenres)) {
+      _applyFilter();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final genres = widget.animeGenres.genres
-        .where((genre) => genre.name.toLowerCase().contains(_query))
-        .toList(growable: false);
+    final genres = _filteredGenres ?? widget.animeGenres.genres;
     return Column(
       children: [
         Padding(
@@ -127,8 +134,23 @@ class _SuccessLayoutState extends State<_SuccessLayout> {
     );
   }
 
-  void _onSearch(String value) =>
-      setState(() => _query = value.trim().toLowerCase());
+  void _onSearch(String value) {
+    final query = value.trim().toLowerCase();
+    if (query == _query) return;
+
+    setState(() {
+      _query = query;
+      _applyFilter();
+    });
+  }
+
+  void _applyFilter() {
+    _filteredGenres = _query.isEmpty
+        ? null
+        : widget.animeGenres.genres
+              .where((genre) => genre.name.toLowerCase().contains(_query))
+              .toList(growable: false);
+  }
 
   void _onTap(BuildContext context, int genreId) {
     final wm = GenresScope.genresWMOf(
