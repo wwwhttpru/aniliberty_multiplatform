@@ -1,9 +1,10 @@
-import 'package:aniliberty_multiplatform/src/features/catalog/domain/catalog_year_presets.dart';
+import 'package:aniliberty_multiplatform/src/datasource_v2/datasource_v2.dart';
 import 'package:material_ui/material_ui.dart';
 
 class FilterSliderItem extends StatefulWidget {
   final int min;
   final int max;
+  final List<ReferencesYearsValue> presets;
   final int? minCurrent;
   final int? maxCurrent;
   final void Function(int from, int to) onChange;
@@ -11,6 +12,7 @@ class FilterSliderItem extends StatefulWidget {
   const FilterSliderItem({
     required this.max,
     required this.min,
+    required this.presets,
     required this.minCurrent,
     required this.maxCurrent,
     required this.onChange,
@@ -23,31 +25,19 @@ class FilterSliderItem extends StatefulWidget {
 
 class _FilterSliderItemState extends State<FilterSliderItem> {
   late final ValueNotifier<RangeValues> _notifier;
-  late List<_YearPreset> _presets;
-  int _currentYear = DateTime.timestamp().year;
 
   @override
   void initState() {
     super.initState();
     _notifier = ValueNotifier(_initialValue());
-    _presets = _createPresets();
   }
 
   @override
   void didUpdateWidget(covariant FilterSliderItem oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    final boundsChanged =
-        widget.min != oldWidget.min || widget.max != oldWidget.max;
-
-    // The filter can stay open across a UTC year boundary.
-    final currentYear = DateTime.timestamp().year;
-    if (boundsChanged || currentYear != _currentYear) {
-      _currentYear = currentYear;
-      _presets = _createPresets();
-    }
-
-    if (boundsChanged ||
+    if (widget.min != oldWidget.min ||
+        widget.max != oldWidget.max ||
         widget.minCurrent != oldWidget.minCurrent ||
         widget.maxCurrent != oldWidget.maxCurrent) {
       _notifier.value = _initialValue();
@@ -72,11 +62,11 @@ class _FilterSliderItemState extends State<FilterSliderItem> {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 8,
         children: [
-          if (_presets.isNotEmpty)
+          if (widget.presets.isNotEmpty)
             _YearPresets(
-              presets: _presets,
+              presets: widget.presets,
               selected: value,
-              onSelected: _onChangeEnd,
+              onSelected: _onPresetSelected,
             ),
           Row(
             children: [
@@ -105,42 +95,17 @@ class _FilterSliderItemState extends State<FilterSliderItem> {
     ),
   );
 
-  List<_YearPreset> _createPresets() {
-    if (widget.min == widget.max) {
-      return const [];
-    }
-
-    final periods = buildCatalogYearPresets(
-      minYear: widget.min,
-      maxYear: widget.max,
-      currentYear: _currentYear,
-    );
-
-    return [
-      for (final period in periods)
-        (
-          range: RangeValues(
-            period.fromYear.toDouble(),
-            period.toYear.toDouble(),
-          ),
-          label: _presetLabel(period.fromYear, period.toYear),
-        ),
-    ];
-  }
-
-  String _presetLabel(int start, int end) {
-    if (end == 1999) {
-      return 'до 2000';
-    }
-
-    return start == end ? '$start' : '$start–$end';
-  }
-
   RangeValues _initialValue() {
     final minRange = widget.minCurrent ?? widget.min;
     final maxRange = widget.maxCurrent ?? widget.max;
 
     return RangeValues(minRange.toDouble(), maxRange.toDouble());
+  }
+
+  void _onPresetSelected(ReferencesYearsValue preset) {
+    _onChangeEnd(
+      RangeValues(preset.fromYear.toDouble(), preset.toYear.toDouble()),
+    );
   }
 
   void _onChange(RangeValues value) => _notifier.value = value;
@@ -153,12 +118,10 @@ class _FilterSliderItemState extends State<FilterSliderItem> {
   }
 }
 
-typedef _YearPreset = ({RangeValues range, String label});
-
 class _YearPresets extends StatelessWidget {
-  final List<_YearPreset> presets;
+  final List<ReferencesYearsValue> presets;
   final RangeValues selected;
-  final ValueChanged<RangeValues> onSelected;
+  final ValueChanged<ReferencesYearsValue> onSelected;
 
   const _YearPresets({
     required this.presets,
@@ -173,13 +136,25 @@ class _YearPresets extends StatelessWidget {
     children: [
       for (final preset in presets)
         ChoiceChip(
-          label: Text(preset.label),
-          selected: selected == preset.range,
+          label: Text(_label(preset)),
+          selected:
+              selected.start == preset.fromYear &&
+              selected.end == preset.toYear,
           showCheckmark: false,
-          onSelected: (_) => onSelected(preset.range),
+          onSelected: (_) => onSelected(preset),
         ),
     ],
   );
+
+  String _label(ReferencesYearsValue preset) {
+    final start = preset.fromYear;
+    final end = preset.toYear;
+    if (end == 1999) {
+      return 'до 2000';
+    }
+
+    return start == end ? '$start' : '$start–$end';
+  }
 }
 
 class _TextYear extends StatelessWidget {

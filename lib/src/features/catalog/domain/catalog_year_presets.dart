@@ -13,9 +13,13 @@ List<ReferencesYearsValue> buildCatalogYearPresets({
   required int maxYear,
   required int currentYear,
 }) {
+  if (minYear == maxYear) {
+    return const [];
+  }
+
   final periods = <ReferencesYearsValue>[];
 
-  // Keep each preset within the slider bounds and skip empty intersections.
+  // Keep each preset within the catalog bounds and skip empty intersections.
   void addPeriod(int from, int to) {
     final start = math.max(from, minYear);
     final end = math.min(to, maxYear);

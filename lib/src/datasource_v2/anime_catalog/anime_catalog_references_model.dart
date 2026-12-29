@@ -22,6 +22,9 @@ abstract class AnimeCatalogReferencesModel with _$AnimeCatalogReferencesModel {
     required ReferencesSortingModel sorting,
     required ReferencesTypesModel types,
     required ReferencesYearsValue years,
+
+    /// Quick selections derived from the available years when references load.
+    required List<ReferencesYearsValue> yearPresets,
   }) = _AnimeCatalogReferencesModel;
 }
 
