@@ -1,8 +1,50 @@
 import 'dart:async';
 
+import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/datasource_v2/datasource_v2.dart';
+import 'package:aniliberty_multiplatform/src/features/feed/feed.dart';
+import 'package:aniliberty_multiplatform/src/features/promotions/di/di.dart';
+import 'package:aniliberty_multiplatform/src/features/promotions/domain/domain.dart';
 import 'package:aniliberty_multiplatform/src/features/promotions/widget/promotions/promotion_banner_item.dart';
 import 'package:material_ui/material_ui.dart';
+
+class PromotionsFeedSection
+    extends FeedSection<PromotionsState, MediaPromotionsModel> {
+  final PromotionsContainerOutputScope _scope;
+
+  const PromotionsFeedSection(this._scope, {super.key});
+
+  @override
+  PromotionsSM get source => _scope.promotionsSM;
+
+  @override
+  void read() => _scope.promotionsWM.read();
+
+  @override
+  bool hasError(PromotionsState state) => state.isError;
+
+  @override
+  MediaPromotionsModel? dataOf(PromotionsState state) =>
+      state.mapOrNull(success: (value) => value.mediaPromotions);
+
+  @override
+  Widget buildContent(
+    BuildContext context,
+    MediaPromotionsModel mediaPromotions,
+  ) {
+    if (mediaPromotions.promotions.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: context.spacingAll.copyWith(bottom: 24),
+      child: SizedBox(
+        height: 320,
+        child: PromotionsBannerLayout(mediaPromotions),
+      ),
+    );
+  }
+}
 
 class PromotionsBannerLayout extends StatefulWidget {
   final MediaPromotionsModel mediaPromotions;

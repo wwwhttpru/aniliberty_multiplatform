@@ -1,24 +1,48 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/datasource_v2/datasource_v2.dart';
 import 'package:aniliberty_multiplatform/src/features/feed/feed.dart';
+import 'package:aniliberty_multiplatform/src/features/franchises/di/di.dart';
+import 'package:aniliberty_multiplatform/src/features/franchises/domain/domain.dart';
 import 'package:aniliberty_multiplatform/src/features/franchises/widget/common/common.dart';
-import 'package:aniliberty_multiplatform/src/features/franchises/widget/scope/scope.dart';
 import 'package:flutter/widgets.dart';
 
-class FranchisesRandomFeedList extends StatelessWidget {
-  final AnimeFranchisesModel animeFranchises;
+class FranchisesRandomFeedList
+    extends FeedSection<FranchisesState, AnimeFranchisesModel> {
+  final FranchisesContainerOutputScope _scope;
 
-  const FranchisesRandomFeedList(this.animeFranchises, {super.key});
+  const FranchisesRandomFeedList(this._scope, {super.key});
 
   @override
-  Widget build(BuildContext context) => FeedCategoryItem(
+  FranchisesSM get source => _scope.franchisesRandomSM;
+
+  @override
+  void read() => _scope.franchisesRandomWM.read();
+
+  @override
+  bool hasError(FranchisesState state) => state.isError;
+
+  @override
+  AnimeFranchisesModel? dataOf(FranchisesState state) =>
+      state.mapOrNull(success: (value) => value.animeFranchises);
+
+  @override
+  Widget buildContent(
+    BuildContext context,
+    AnimeFranchisesModel animeFranchises,
+  ) => FeedCategoryItem(
     title: 'Франшизы',
     subtitle: 'Самые интересные и захватывающие франшизы в любимой озвучке',
-    onTap: FranchisesScope.franchisesRandomWMOf(context).openAllFranchises,
+    onTap: _scope.franchisesRandomWM.openAllFranchises,
     child: _HorizontalListLayout(
       itemCount: animeFranchises.franchises.length,
       itemBuilder: (context, index) {
-        final animeFranchise = animeFranchises.franchises[index];
+        final animeFranchise = animeFranchises.franchises.elementAtOrNull(
+          index,
+        );
+        if (animeFranchise == null) {
+          return const SizedBox.shrink();
+        }
+
         return FranchiseCardItem(animeFranchise: animeFranchise);
       },
     ),
