@@ -139,25 +139,32 @@ class _YearPresets extends StatelessWidget {
   );
 
   List<RangeValues> get _periods {
-    final year = DateTime.timestamp().year;
-    final lastGroupedYear = year - 2;
-    final lastDecade = lastGroupedYear ~/ 10 * 10;
-    final periods = [
-      (year, year),
-      (year - 1, year - 1),
-      for (var start = lastDecade; start >= 2000; start -= 10)
-        (start, math.min(start + 9, lastGroupedYear)),
-      (min, 1999),
-    ];
+    final periods = <RangeValues>[];
 
-    return [
-      for (final (start, end) in periods)
-        if (start <= max && end >= min)
-          RangeValues(
-            math.max(start, min).toDouble(),
-            math.min(end, max).toDouble(),
-          ),
-    ];
+    void addPeriod(int from, int to) {
+      final start = math.max(from, min);
+      final end = math.min(to, max);
+      if (start > end) {
+        return;
+      }
+
+      periods.add(RangeValues(start.toDouble(), end.toDouble()));
+    }
+
+    final currentYear = DateTime.timestamp().year;
+    final previousYear = currentYear - 1;
+    addPeriod(currentYear, currentYear);
+    addPeriod(previousYear, previousYear);
+
+    var decadeEnd = previousYear - 1;
+    while (decadeEnd >= 2000) {
+      final decadeStart = decadeEnd - (decadeEnd % 10);
+      addPeriod(decadeStart, decadeEnd);
+      decadeEnd = decadeStart - 1;
+    }
+
+    addPeriod(min, 1999);
+    return periods;
   }
 
   String _label(RangeValues period) {
