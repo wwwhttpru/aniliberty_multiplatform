@@ -36,6 +36,10 @@ abstract class ReferencesYearsValue with _$ReferencesYearsValue {
     /// Максимальный год
     required int toYear,
 
+    /// Exclusive cutoff for the preset that groups all earlier releases.
+    /// The catalog query still uses the inclusive [toYear].
+    int? beforeYear,
+
     /// Only [ReferencesYearsValue.fromYears] builds presets. A selected
     /// range or an individual preset has no nested presets.
     @Default(<ReferencesYearsValue>[]) List<ReferencesYearsValue> presets,
@@ -73,10 +77,11 @@ abstract class ReferencesYearsValue with _$ReferencesYearsValue {
       return const [];
     }
 
+    const firstDecadeYear = 2000;
     final presets = <ReferencesYearsValue>[];
 
     // Keep each preset within the catalog bounds and skip empty intersections.
-    void addPreset(int from, int to) {
+    void addPreset(int from, int to, {int? beforeYear}) {
       final start = math.max(from, minYear);
       final end = math.min(to, maxYear);
       if (start > end) {
@@ -87,6 +92,8 @@ abstract class ReferencesYearsValue with _$ReferencesYearsValue {
         ReferencesYearsValue(
           fromYear: start,
           toYear: end,
+          // If the catalog ends earlier, show the actual range.
+          beforeYear: end == to ? beforeYear : null,
         ),
       );
     }
@@ -99,13 +106,17 @@ abstract class ReferencesYearsValue with _$ReferencesYearsValue {
     // The current and previous years have their own presets, so the
     // first decade may cover only part of its calendar years.
     var decadeEnd = previousYear - 1;
-    while (decadeEnd >= 2000) {
+    while (decadeEnd >= firstDecadeYear) {
       final decadeStart = decadeEnd - (decadeEnd % 10);
       addPreset(decadeStart, decadeEnd);
       decadeEnd = decadeStart - 1;
     }
 
-    addPreset(minYear, 1999);
+    addPreset(
+      minYear,
+      firstDecadeYear - 1,
+      beforeYear: firstDecadeYear,
+    );
 
     return presets;
   }

@@ -154,13 +154,13 @@ class _YearPresets extends StatelessWidget {
       selected.start == preset.fromYear && selected.end == preset.toYear;
 
   String _label(ReferencesYearsValue preset) {
-    final start = preset.fromYear;
-    final end = preset.toYear;
-
-    if (end == 1999) {
-      return 'до 2000';
+    final beforeYear = preset.beforeYear;
+    if (beforeYear != null) {
+      return 'до $beforeYear';
     }
 
+    final start = preset.fromYear;
+    final end = preset.toYear;
     return start == end ? '$start' : '$start–$end';
   }
 }
