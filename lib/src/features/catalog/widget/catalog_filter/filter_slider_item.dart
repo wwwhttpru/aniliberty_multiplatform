@@ -1,4 +1,5 @@
-import 'package:flutter/services.dart';
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 class FilterSliderItem extends StatefulWidget {
@@ -53,39 +54,39 @@ class _FilterSliderItemState extends State<FilterSliderItem> {
     ).copyWith(showValueIndicator: ShowValueIndicator.never),
     child: ValueListenableBuilder(
       valueListenable: _notifier,
-      builder: (context, value, _) => Row(
+      builder: (context, value, _) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 8,
         children: [
-          _YearButton(
-            label: 'Год от',
-            year: value.start.toInt(),
-            min: widget.min,
-            max: value.end.toInt(),
-            onChanged: (year) =>
-                _onChangeEnd(RangeValues(year.toDouble(), value.end)),
-          ),
-          Expanded(
-            child: RangeSlider(
-              onChanged: _onChange,
-              onChangeEnd: _onChangeEnd,
-              divisions: widget.max == widget.min
-                  ? null
-                  : widget.max - widget.min,
-              min: widget.min.toDouble(),
-              max: widget.max.toDouble(),
-              labels: RangeLabels(
-                value.start.toInt().toString(),
-                value.end.toInt().toString(),
-              ),
-              values: value,
+          if (widget.min < widget.max)
+            _YearPresets(
+              min: widget.min,
+              max: widget.max,
+              selected: value,
+              onSelected: _onChangeEnd,
             ),
-          ),
-          _YearButton(
-            label: 'Год до',
-            year: value.end.toInt(),
-            min: value.start.toInt(),
-            max: widget.max,
-            onChanged: (year) =>
-                _onChangeEnd(RangeValues(value.start, year.toDouble())),
+          Row(
+            children: [
+              _TextYear(value: value.start),
+              Expanded(
+                child: RangeSlider(
+                  onChanged: _onChange,
+                  onChangeEnd: _onChangeEnd,
+                  divisions: widget.max == widget.min
+                      ? null
+                      : widget.max - widget.min,
+                  min: widget.min.toDouble(),
+                  max: widget.max.toDouble(),
+                  labels: RangeLabels(
+                    value.start.toInt().toString(),
+                    value.end.toInt().toString(),
+                  ),
+                  values: value,
+                ),
+              ),
+              _TextYear(value: value.end),
+            ],
           ),
         ],
       ),
@@ -109,80 +110,81 @@ class _FilterSliderItemState extends State<FilterSliderItem> {
   }
 }
 
-class _YearButton extends StatelessWidget {
-  final String label;
-  final int year;
+class _YearPresets extends StatelessWidget {
   final int min;
   final int max;
-  final ValueChanged<int> onChanged;
+  final RangeValues selected;
+  final ValueChanged<RangeValues> onSelected;
 
-  const _YearButton({
-    required this.label,
-    required this.year,
+  const _YearPresets({
     required this.min,
     required this.max,
-    required this.onChanged,
+    required this.selected,
+    required this.onSelected,
   });
 
   @override
-  Widget build(BuildContext context) => TextButton(
-    onPressed: min == max ? null : () => _editYear(context),
-    child: Text('$year'),
+  Widget build(BuildContext context) => Wrap(
+    spacing: 8,
+    runSpacing: 8,
+    children: [
+      for (final period in _periods)
+        ChoiceChip(
+          label: Text(_label(period)),
+          selected: selected == period,
+          showCheckmark: false,
+          onSelected: (_) => onSelected(period),
+        ),
+    ],
   );
 
-  Future<void> _editYear(BuildContext context) async {
-    final fieldKey = GlobalKey<FormFieldState<String>>();
+  List<RangeValues> get _periods {
+    final year = DateTime.timestamp().year;
+    final lastGroupedYear = year - 2;
+    final lastDecade = lastGroupedYear ~/ 10 * 10;
+    final periods = [
+      (year, year),
+      (year - 1, year - 1),
+      for (var start = lastDecade; start >= 2000; start -= 10)
+        (start, math.min(start + 9, lastGroupedYear)),
+      (min, 1999),
+    ];
 
-    void submit(BuildContext dialogContext) {
-      final field = fieldKey.currentState;
-      if (field == null || !field.validate()) {
-        return;
-      }
-
-      Navigator.of(dialogContext).pop(int.tryParse(field.value ?? ''));
-    }
-
-    final result = await showDialog<int>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(label),
-        content: TextFormField(
-          key: fieldKey,
-          initialValue: '$year',
-          autofocus: true,
-          selectAllOnFocus: true,
-          keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: InputDecoration(helperText: '$min–$max'),
-          validator: _validateYear,
-          onFieldSubmitted: (_) => submit(context),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Отмена'),
+    return [
+      for (final (start, end) in periods)
+        if (start <= max && end >= min)
+          RangeValues(
+            math.max(start, min).toDouble(),
+            math.min(end, max).toDouble(),
           ),
-          TextButton(
-            onPressed: () => submit(context),
-            child: const Text('Применить'),
-          ),
-        ],
-      ),
-    );
-
-    if (!context.mounted || result == null || result == year) {
-      return;
-    }
-
-    onChanged(result);
+    ];
   }
 
-  String? _validateYear(String? value) {
-    final year = int.tryParse(value ?? '');
-    if (year == null || year < min || year > max) {
-      return 'Укажите год от $min до $max';
+  String _label(RangeValues period) {
+    final start = period.start.toInt();
+    final end = period.end.toInt();
+    if (end == 1999) {
+      return 'до 2000';
     }
 
-    return null;
+    return start == end ? '$start' : '$start–$end';
   }
+}
+
+class _TextYear extends StatelessWidget {
+  final double value;
+
+  const _TextYear({required this.value});
+
+  @override
+  Widget build(BuildContext context) => Text(
+    value.toInt().toString(),
+    textAlign: TextAlign.start,
+    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+      color: Colors.grey,
+      fontFeatures: <FontFeature>[const FontFeature.tabularFigures()],
+    ),
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+  );
 }
