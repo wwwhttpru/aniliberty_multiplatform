@@ -108,7 +108,7 @@ class _SuccessLayoutState extends State<_SuccessLayout> {
   Widget build(BuildContext context) => Column(
     children: [
       Padding(
-        padding: context.spacingH,
+        padding: context.spacingAll,
         child: LocalSearchField(
           hint: 'Найти жанр',
           onChanged: _onSearchChanged,
@@ -168,7 +168,7 @@ class _GenreGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GridView.builder(
     scrollCacheExtent: const ScrollCacheExtent.pixels(1000),
-    padding: context.spacingAll,
+    padding: context.spacingAll.copyWith(top: 0),
     gridDelegate: gridDelegate,
     itemCount: genres.length,
     itemBuilder: (context, index) {
@@ -177,10 +177,13 @@ class _GenreGrid extends StatelessWidget {
         return null;
       }
 
-      return GenreGridItem(
+      return Material(
         key: ValueKey(genre.id),
-        animeGenre: genre,
-        onTap: () => _openGenre(context, genre.id),
+        type: MaterialType.transparency,
+        child: GenreGridItem(
+          animeGenre: genre,
+          onTap: () => _openGenre(context, genre.id),
+        ),
       );
     },
   );
