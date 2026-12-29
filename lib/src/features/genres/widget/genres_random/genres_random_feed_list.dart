@@ -1,96 +1,53 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/datasource_v2/datasource_v2.dart';
 import 'package:aniliberty_multiplatform/src/features/feed/feed.dart';
+import 'package:aniliberty_multiplatform/src/features/genres/di/di.dart';
 import 'package:aniliberty_multiplatform/src/features/genres/domain/domain.dart';
 import 'package:aniliberty_multiplatform/src/features/genres/widget/common/genre_grid_item.dart';
-import 'package:aniliberty_multiplatform/src/features/genres/widget/common/genre_grid_progress_item.dart';
-import 'package:aniliberty_multiplatform/src/features/genres/widget/consumer/consumer.dart';
-import 'package:aniliberty_multiplatform/src/features/genres/widget/scope/scope.dart';
-import 'package:aniliberty_multiplatform/src/features/genres/widget/widget_model/genres_random_wm.dart';
 import 'package:flutter/widgets.dart';
 
-class GenresRandomFeedList extends StatefulWidget {
-  const GenresRandomFeedList({super.key});
+class GenresRandomFeedList extends FeedSection<GenresState, AnimeGenresModel> {
+  final GenresContainerOutputScope _scope;
+
+  const GenresRandomFeedList(this._scope, {super.key});
 
   @override
-  State<GenresRandomFeedList> createState() => _GenresRandomFeedListState();
-}
-
-class _GenresRandomFeedListState extends State<GenresRandomFeedList> {
-  /// {@macro genres_random_wm}
-  late final IGenresRandomWM _genresRandomWM;
+  GenresSM get source => _scope.genresRandomSM;
 
   @override
-  void initState() {
-    super.initState();
-    _genresRandomWM = GenresScope.genresRandomWMOf(
-      context,
-      listen: false,
-    );
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) {
-        return;
-      }
-      _genresRandomWM.read();
-    });
-  }
+  void read() => _scope.genresRandomWM.read();
 
   @override
-  Widget build(BuildContext context) => FeedCategoryItem(
-    title: 'Жанры',
-    subtitle: 'Список жанров на любой вкус и цвет',
-    onTap: _genresRandomWM.openGenres,
-    child: GenresRandomStateBuilder(
-      builder: (context, state, _) => AnimateSwitchLayout(
-        child: state.maybeMap<Widget>(
-          orElse: () => const _ProgressLayout(),
-          success: (success) => _SuccessLayout(success.animeGenres),
-          error: (_) => ErrorLayout(onTap: _genresRandomWM.read),
+  bool hasError(GenresState state) => state.isError;
+
+  @override
+  AnimeGenresModel? dataOf(GenresState state) =>
+      state.mapOrNull(success: (value) => value.animeGenres);
+
+  @override
+  Widget buildContent(BuildContext context, AnimeGenresModel animeGenres) =>
+      FeedCategoryItem(
+        title: 'Жанры',
+        subtitle: 'Список жанров на любой вкус и цвет',
+        onTap: _scope.genresRandomWM.openGenres,
+        child: _HorizontalListLayout(
+          itemBuilder: (context, index) {
+            final value = animeGenres.genres.elementAtOrNull(index);
+            if (value == null) {
+              return const SizedBox.shrink();
+            }
+
+            return GenreGridItem(
+              key: ValueKey(value.id),
+              animeGenre: value,
+              onTap: () => _openGenre(value.id),
+            );
+          },
+          itemCount: animeGenres.genres.length,
         ),
-      ),
-    ),
-  );
-}
-
-class _ProgressLayout extends StatelessWidget {
-  const _ProgressLayout() : super(key: const Key('genre_grid_progress_layout'));
-
-  @override
-  Widget build(BuildContext context) => _HorizontalListLayout(
-    itemBuilder: (context, index) => GenreGridProgressItem(
-      key: ValueKey('genre_grid_progress_item_$index'),
-    ),
-    itemCount: 20,
-  );
-}
-
-class _SuccessLayout extends StatelessWidget {
-  final AnimeGenresModel animeGenres;
-
-  const _SuccessLayout(this.animeGenres);
-
-  @override
-  Widget build(BuildContext context) => _HorizontalListLayout(
-    itemBuilder: (context, index) {
-      final value = animeGenres.genres[index];
-      return GenreGridItem(
-        key: ValueKey(value.id),
-        animeGenre: value,
-        onTap: () => _onTap(context, value.id),
       );
-    },
-    itemCount: animeGenres.genres.length,
-  );
 
-  void _onTap(BuildContext context, int genreId) {
-    final wm = GenresScope.genresRandomWMOf(
-      context,
-      listen: false,
-    );
-
-    return wm.openGenre(genreId);
-  }
+  void _openGenre(int genreId) => _scope.genresRandomWM.openGenre(genreId);
 }
 
 class _HorizontalListLayout extends StatelessWidget {

@@ -1,71 +1,51 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/datasource_v2/datasource_v2.dart';
 import 'package:aniliberty_multiplatform/src/features/feed/feed.dart';
+import 'package:aniliberty_multiplatform/src/features/franchises/di/di.dart';
 import 'package:aniliberty_multiplatform/src/features/franchises/domain/domain.dart';
 import 'package:aniliberty_multiplatform/src/features/franchises/widget/common/common.dart';
-import 'package:aniliberty_multiplatform/src/features/franchises/widget/consumer/consumer.dart';
-import 'package:aniliberty_multiplatform/src/features/franchises/widget/scope/scope.dart';
-import 'package:aniliberty_multiplatform/src/features/franchises/widget/widget_model/widget_model.dart';
 import 'package:flutter/widgets.dart';
 
-class FranchisesRandomFeedList extends StatefulWidget {
-  const FranchisesRandomFeedList({super.key});
+class FranchisesRandomFeedList
+    extends FeedSection<FranchisesState, AnimeFranchisesModel> {
+  final FranchisesContainerOutputScope _scope;
+
+  const FranchisesRandomFeedList(this._scope, {super.key});
 
   @override
-  State<FranchisesRandomFeedList> createState() =>
-      _FranchisesRandomFeedListState();
-}
-
-class _FranchisesRandomFeedListState extends State<FranchisesRandomFeedList> {
-  late final IFranchisesRandomWM _franchisesRandomWM;
+  FranchisesSM get source => _scope.franchisesRandomSM;
 
   @override
-  void initState() {
-    super.initState();
-    _franchisesRandomWM = FranchisesScope.franchisesRandomWMOf(
-      context,
-      listen: false,
-    );
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) {
-        return;
-      }
-
-      _franchisesRandomWM.read();
-    });
-  }
+  void read() => _scope.franchisesRandomWM.read();
 
   @override
-  Widget build(BuildContext context) => FeedCategoryItem(
+  bool hasError(FranchisesState state) => state.isError;
+
+  @override
+  AnimeFranchisesModel? dataOf(FranchisesState state) =>
+      state.mapOrNull(success: (value) => value.animeFranchises);
+
+  @override
+  Widget buildContent(
+    BuildContext context,
+    AnimeFranchisesModel animeFranchises,
+  ) => FeedCategoryItem(
     title: 'Франшизы',
     subtitle: 'Самые интересные и захватывающие франшизы в любимой озвучке',
-    onTap: _franchisesRandomWM.openAllFranchises,
-    child: FranchisesRandomStateBuilder(
-      builder: (context, state, _) => AnimateSwitchLayout(
-        child: state.map<Widget>(
-          idle: (_) => const ProgressLayout(),
-          progress: (_) => const ProgressLayout(),
-          success: (success) => _SuccessLayout(success.animeFranchises),
-          error: (_) => ErrorLayout(onTap: _franchisesRandomWM.read),
-        ),
-      ),
+    onTap: _scope.franchisesRandomWM.openAllFranchises,
+    child: _HorizontalListLayout(
+      itemCount: animeFranchises.franchises.length,
+      itemBuilder: (context, index) {
+        final animeFranchise = animeFranchises.franchises.elementAtOrNull(
+          index,
+        );
+        if (animeFranchise == null) {
+          return const SizedBox.shrink();
+        }
+
+        return FranchiseCardItem(animeFranchise: animeFranchise);
+      },
     ),
-  );
-}
-
-class _SuccessLayout extends StatelessWidget {
-  final AnimeFranchisesModel animeFranchises;
-
-  const _SuccessLayout(this.animeFranchises);
-
-  @override
-  Widget build(BuildContext context) => _HorizontalListLayout(
-    itemCount: animeFranchises.franchises.length,
-    itemBuilder: (context, index) {
-      final animeFranchise = animeFranchises.franchises[index];
-      return FranchiseCardItem(animeFranchise: animeFranchise);
-    },
   );
 }
 

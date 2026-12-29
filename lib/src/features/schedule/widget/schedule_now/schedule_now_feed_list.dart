@@ -1,69 +1,52 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/datasource_v2/datasource_v2.dart';
 import 'package:aniliberty_multiplatform/src/features/feed/feed.dart';
+import 'package:aniliberty_multiplatform/src/features/schedule/di/di.dart';
 import 'package:aniliberty_multiplatform/src/features/schedule/domain/domain.dart';
 import 'package:aniliberty_multiplatform/src/features/schedule/widget/common/common.dart';
-import 'package:aniliberty_multiplatform/src/features/schedule/widget/consumer/consumer.dart';
-import 'package:aniliberty_multiplatform/src/features/schedule/widget/scope/scope.dart';
-import 'package:aniliberty_multiplatform/src/features/schedule/widget/widget_model/widget_model.dart';
 import 'package:flutter/widgets.dart';
 
-class ScheduleNowFeedList extends StatefulWidget {
-  const ScheduleNowFeedList({super.key});
+class ScheduleNowFeedList
+    extends FeedSection<ScheduleNowState, AnimeScheduleNowModel> {
+  final ScheduleContainerOutputScope _scope;
+
+  const ScheduleNowFeedList(this._scope, {super.key});
 
   @override
-  State<ScheduleNowFeedList> createState() => _ScheduleNowFeedListState();
-}
-
-class _ScheduleNowFeedListState extends State<ScheduleNowFeedList> {
-  late final IScheduleNowWM _scheduleNowWM;
+  ScheduleNowSM get source => _scope.scheduleNowSM;
 
   @override
-  void initState() {
-    super.initState();
-    _scheduleNowWM = ScheduleScope.scheduleNowWMOf(context, listen: false);
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) {
-        return;
-      }
-
-      _scheduleNowWM.read();
-    });
-  }
+  void read() => _scope.scheduleNowWM.read();
 
   @override
-  Widget build(BuildContext context) => FeedCategoryItem(
+  bool hasError(ScheduleNowState state) => state.isError;
+
+  @override
+  AnimeScheduleNowModel? dataOf(ScheduleNowState state) =>
+      state.mapOrNull(success: (value) => value.animeScheduleNow);
+
+  @override
+  Widget buildContent(
+    BuildContext context,
+    AnimeScheduleNowModel animeScheduleNow,
+  ) => FeedCategoryItem(
     title: 'Расписание релизов',
     subtitle: 'Список релизов, над которыми команда трудится прямо сейчас',
-    onTap: _scheduleNowWM.openSchedulesWeek,
-    child: ScheduleNowStateBuilder(
-      builder: (context, state, _) => AnimateSwitchLayout(
-        child: state.maybeMap<Widget>(
-          orElse: () => const ProgressLayout(),
-          success: (success) => _SuccessLayout(success.animeScheduleNow),
-          error: (_) => ErrorLayout(onTap: _scheduleNowWM.read),
-        ),
-      ),
+    onTap: _scope.scheduleNowWM.openSchedulesWeek,
+    child: _HorizontalListLayout(
+      itemBuilder: (context, index) {
+        final value = animeScheduleNow.today.elementAtOrNull(index);
+        if (value == null) {
+          return const SizedBox.shrink();
+        }
+
+        return AnimeScheduleGridItem(
+          key: ValueKey(value.release.alias),
+          animeSchedule: value,
+        );
+      },
+      itemCount: animeScheduleNow.today.length,
     ),
-  );
-}
-
-class _SuccessLayout extends StatelessWidget {
-  final AnimeScheduleNowModel animeScheduleNow;
-
-  const _SuccessLayout(this.animeScheduleNow);
-
-  @override
-  Widget build(BuildContext context) => _HorizontalListLayout(
-    itemBuilder: (context, index) {
-      final value = animeScheduleNow.today[index];
-      return AnimeScheduleGridItem(
-        key: ValueKey(value.release.alias),
-        animeSchedule: value,
-      );
-    },
-    itemCount: animeScheduleNow.today.length,
   );
 }
 

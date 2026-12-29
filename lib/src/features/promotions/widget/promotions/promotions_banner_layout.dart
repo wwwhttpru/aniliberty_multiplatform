@@ -2,71 +2,60 @@ import 'dart:async';
 
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/datasource_v2/datasource_v2.dart';
+import 'package:aniliberty_multiplatform/src/features/feed/feed.dart';
+import 'package:aniliberty_multiplatform/src/features/promotions/di/di.dart';
 import 'package:aniliberty_multiplatform/src/features/promotions/domain/domain.dart';
-import 'package:aniliberty_multiplatform/src/features/promotions/widget/consumer/promotions_state_consumer.dart';
 import 'package:aniliberty_multiplatform/src/features/promotions/widget/promotions/promotion_banner_item.dart';
-import 'package:aniliberty_multiplatform/src/features/promotions/widget/scope/promotions_scope.dart';
-import 'package:aniliberty_multiplatform/src/features/promotions/widget/widget_model/promotions_wm.dart';
 import 'package:material_ui/material_ui.dart';
 
+class PromotionsFeedSection
+    extends FeedSection<PromotionsState, MediaPromotionsModel> {
+  final PromotionsContainerOutputScope _scope;
+
+  const PromotionsFeedSection(this._scope, {super.key});
+
+  @override
+  PromotionsSM get source => _scope.promotionsSM;
+
+  @override
+  void read() => _scope.promotionsWM.read();
+
+  @override
+  bool hasError(PromotionsState state) => state.isError;
+
+  @override
+  MediaPromotionsModel? dataOf(PromotionsState state) =>
+      state.mapOrNull(success: (value) => value.mediaPromotions);
+
+  @override
+  Widget buildContent(
+    BuildContext context,
+    MediaPromotionsModel mediaPromotions,
+  ) {
+    if (mediaPromotions.promotions.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: context.spacingAll.copyWith(bottom: 24),
+      child: SizedBox(
+        height: 320,
+        child: PromotionsBannerLayout(mediaPromotions),
+      ),
+    );
+  }
+}
+
 class PromotionsBannerLayout extends StatefulWidget {
-  const PromotionsBannerLayout({super.key});
+  final MediaPromotionsModel mediaPromotions;
+
+  const PromotionsBannerLayout(this.mediaPromotions, {super.key});
 
   @override
   State<PromotionsBannerLayout> createState() => _PromotionsBannerLayoutState();
 }
 
 class _PromotionsBannerLayoutState extends State<PromotionsBannerLayout> {
-  late final IPromotionsWM _promotionsWM;
-
-  @override
-  void initState() {
-    super.initState();
-    _promotionsWM = PromotionsScope.promotionsWMOf(
-      context,
-      listen: false,
-    );
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) {
-        return;
-      }
-
-      _promotionsWM.read();
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 320,
-    child: PromotionsStateBuilder(
-      builder: (context, state, _) => state.map(
-        idle: (_) => const _ProgressLayout(),
-        progress: (_) => const _ProgressLayout(),
-        success: (value) => _SuccessLayout(value.mediaPromotions),
-        error: (_) => ErrorLayout(onTap: _promotionsWM.read),
-      ),
-    ),
-  );
-}
-
-class _ProgressLayout extends StatelessWidget {
-  const _ProgressLayout();
-
-  @override
-  Widget build(BuildContext context) => const ProgressLayout();
-}
-
-class _SuccessLayout extends StatefulWidget {
-  final MediaPromotionsModel mediaPromotions;
-
-  const _SuccessLayout(this.mediaPromotions);
-
-  @override
-  State<_SuccessLayout> createState() => _SuccessLayoutState();
-}
-
-class _SuccessLayoutState extends State<_SuccessLayout> {
   late final PageController _controller;
   late Timer _autoScrollTimer;
 

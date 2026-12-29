@@ -1,87 +1,59 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/datasource_v2/datasource_v2.dart';
 import 'package:aniliberty_multiplatform/src/features/feed/feed.dart';
+import 'package:aniliberty_multiplatform/src/features/video_content/di/di.dart';
 import 'package:aniliberty_multiplatform/src/features/video_content/domain/domain.dart';
 import 'package:aniliberty_multiplatform/src/features/video_content/widget/common/video_content_grid_item.dart';
-import 'package:aniliberty_multiplatform/src/features/video_content/widget/consumer/video_content_random_state_consumer.dart';
-import 'package:aniliberty_multiplatform/src/features/video_content/widget/scope/video_content_scope.dart';
-import 'package:aniliberty_multiplatform/src/features/video_content/widget/widget_model/video_content_random_wm.dart';
 import 'package:flutter/widgets.dart';
 
-/// Feed list widget for displaying random video content.
-class VideoContentRandomFeedList extends StatefulWidget {
-  /// Creates a new instance of [VideoContentRandomFeedList].
-  const VideoContentRandomFeedList({super.key});
+class VideoContentRandomFeedList
+    extends FeedSection<VideoContentState, MediaVideoContentsModel> {
+  final VideoContentContainerOutputScope _scope;
+
+  const VideoContentRandomFeedList(this._scope, {super.key});
 
   @override
-  State<VideoContentRandomFeedList> createState() =>
-      _VideoContentRandomFeedListState();
-}
-
-class _VideoContentRandomFeedListState
-    extends State<VideoContentRandomFeedList> {
-  late final IVideoContentRandomWM _videoContentRandomWM;
+  VideoContentSM get source => _scope.videoContentRandomSM;
 
   @override
-  void initState() {
-    super.initState();
-    _videoContentRandomWM = VideoContentScope.videoContentRandomWMOf(
-      context,
-      listen: false,
-    );
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) {
-        return;
-      }
-
-      _videoContentRandomWM.read();
-    });
-  }
+  void read() => _scope.videoContentRandomWM.read();
 
   @override
-  Widget build(BuildContext context) => FeedCategoryItem(
+  bool hasError(VideoContentState state) => state.isError;
+
+  @override
+  MediaVideoContentsModel? dataOf(VideoContentState state) =>
+      state.mapOrNull(success: (value) => value.mediaVideoContents);
+
+  @override
+  Widget buildContent(
+    BuildContext context,
+    MediaVideoContentsModel mediaVideoContents,
+  ) => FeedCategoryItem(
     title: 'Последние видео',
     subtitle: 'Самые интересные видео ролики от любимой команды',
-    onTap: _videoContentRandomWM.openAll,
-    child: VideoContentRandomStateBuilder(
-      builder: (context, state, _) => AnimateSwitchLayout(
-        child: state.maybeMap<Widget>(
-          orElse: () => const ProgressLayout(),
-          success: (success) => _SuccessLayout(success.mediaVideoContents),
-          error: (_) => ErrorLayout(onTap: _videoContentRandomWM.read),
-        ),
-      ),
+    onTap: _scope.videoContentRandomWM.openAll,
+    child: _HorizontalListLayout(
+      itemBuilder: (context, index) {
+        final value = mediaVideoContents.mediaVideoContents.elementAtOrNull(
+          index,
+        );
+        if (value == null) {
+          return const SizedBox.shrink();
+        }
+
+        return VideoContentGridItem(
+          key: ValueKey(value.id),
+          videoContent: value,
+          onTap: () => _openVideo(value.url),
+        );
+      },
+      itemCount: mediaVideoContents.mediaVideoContents.length,
     ),
   );
-}
 
-class _SuccessLayout extends StatelessWidget {
-  final MediaVideoContentsModel mediaVideoContents;
-
-  const _SuccessLayout(this.mediaVideoContents);
-
-  @override
-  Widget build(BuildContext context) => _HorizontalListLayout(
-    itemBuilder: (context, index) {
-      final value = mediaVideoContents.mediaVideoContents[index];
-      return VideoContentGridItem(
-        key: ValueKey(value.id),
-        videoContent: value,
-        onTap: () => _onTap(context, value.url),
-      );
-    },
-    itemCount: mediaVideoContents.mediaVideoContents.length,
-  );
-
-  void _onTap(BuildContext context, String url) {
-    final wm = VideoContentScope.videoContentRandomWMOf(
-      context,
-      listen: false,
-    );
-
-    return wm.openVideoContent(url);
-  }
+  void _openVideo(String url) =>
+      _scope.videoContentRandomWM.openVideoContent(url);
 }
 
 class _HorizontalListLayout extends StatelessWidget {

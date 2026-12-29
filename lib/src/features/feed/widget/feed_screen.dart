@@ -1,29 +1,49 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
-import 'package:aniliberty_multiplatform/src/features/franchises/franchises.dart';
-import 'package:aniliberty_multiplatform/src/features/genres/genres.dart';
-import 'package:aniliberty_multiplatform/src/features/promotions/promotions.dart';
-import 'package:aniliberty_multiplatform/src/features/release/release.dart';
-import 'package:aniliberty_multiplatform/src/features/schedule/schedule.dart';
-import 'package:aniliberty_multiplatform/src/features/video_content/video_content.dart';
+import 'package:aniliberty_multiplatform/src/features/feed/di/di.dart';
+import 'package:aniliberty_multiplatform/src/features/feed/domain/feed_loadable.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:yx_state_flutter/yx_state_flutter.dart';
 
-class FeedScreen extends StatelessWidget {
-  const FeedScreen({super.key});
+class FeedScreen extends StatefulWidget {
+  final FeedContainerOutputScope scope;
+
+  const FeedScreen({required this.scope, super.key});
+
+  @override
+  State<FeedScreen> createState() => _FeedScreenState();
+}
+
+class _FeedScreenState extends State<FeedScreen> {
+  @override
+  void initState() {
+    super.initState();
+    widget.scope.loader.read();
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
     body: CustomScrollView(
       slivers: [
         const SliverAppBar(title: Text('Главная'), pinned: true),
-        SliverPadding(
-          padding: context.spacingAll.copyWith(bottom: 24),
-          sliver: const SliverToBoxAdapter(child: PromotionsBannerLayout()),
+        StateBuilder<FeedLoadState>(
+          stateReadable: widget.scope.loader,
+          builder: (context, state, _) => switch (state) {
+            FeedLoadState.progress => const SliverFillRemaining(
+              hasScrollBody: false,
+              child: ProgressLayout(),
+            ),
+            FeedLoadState.error => SliverFillRemaining(
+              hasScrollBody: false,
+              child: ErrorLayout(onTap: widget.scope.loader.read),
+            ),
+            FeedLoadState.success => SliverMainAxisGroup(
+              slivers: [
+                for (final section in widget.scope.sections)
+                  SliverToBoxAdapter(child: section),
+              ],
+            ),
+          },
         ),
-        const SliverToBoxAdapter(child: ReleasesLatestFeedList()),
-        const SliverToBoxAdapter(child: ScheduleNowFeedList()),
-        const SliverToBoxAdapter(child: VideoContentRandomFeedList()),
-        const SliverToBoxAdapter(child: FranchisesRandomFeedList()),
-        const SliverToBoxAdapter(child: GenresRandomFeedList()),
       ],
     ),
   );
