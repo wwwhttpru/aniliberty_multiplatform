@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 class FilterSliderItem extends StatefulWidget {
@@ -54,7 +55,14 @@ class _FilterSliderItemState extends State<FilterSliderItem> {
       valueListenable: _notifier,
       builder: (context, value, _) => Row(
         children: [
-          _TextYear(value: value.start),
+          _YearButton(
+            label: 'Год от',
+            year: value.start.toInt(),
+            min: widget.min,
+            max: value.end.toInt(),
+            onChanged: (year) =>
+                _onChangeEnd(RangeValues(year.toDouble(), value.end)),
+          ),
           Expanded(
             child: RangeSlider(
               onChanged: _onChange,
@@ -71,7 +79,14 @@ class _FilterSliderItemState extends State<FilterSliderItem> {
               values: value,
             ),
           ),
-          _TextYear(value: value.end),
+          _YearButton(
+            label: 'Год до',
+            year: value.end.toInt(),
+            min: value.start.toInt(),
+            max: widget.max,
+            onChanged: (year) =>
+                _onChangeEnd(RangeValues(value.start, year.toDouble())),
+          ),
         ],
       ),
     ),
@@ -94,20 +109,80 @@ class _FilterSliderItemState extends State<FilterSliderItem> {
   }
 }
 
-class _TextYear extends StatelessWidget {
-  final double value;
+class _YearButton extends StatelessWidget {
+  final String label;
+  final int year;
+  final int min;
+  final int max;
+  final ValueChanged<int> onChanged;
 
-  const _TextYear({required this.value});
+  const _YearButton({
+    required this.label,
+    required this.year,
+    required this.min,
+    required this.max,
+    required this.onChanged,
+  });
 
   @override
-  Widget build(BuildContext context) => Text(
-    value.toInt().toString(),
-    textAlign: TextAlign.start,
-    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-      color: Colors.grey,
-      fontFeatures: <FontFeature>[const FontFeature.tabularFigures()],
-    ),
-    maxLines: 1,
-    overflow: TextOverflow.ellipsis,
+  Widget build(BuildContext context) => TextButton(
+    onPressed: min == max ? null : () => _editYear(context),
+    child: Text('$year'),
   );
+
+  Future<void> _editYear(BuildContext context) async {
+    final fieldKey = GlobalKey<FormFieldState<String>>();
+
+    void submit(BuildContext dialogContext) {
+      final field = fieldKey.currentState;
+      if (field == null || !field.validate()) {
+        return;
+      }
+
+      Navigator.of(dialogContext).pop(int.tryParse(field.value ?? ''));
+    }
+
+    final result = await showDialog<int>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(label),
+        content: TextFormField(
+          key: fieldKey,
+          initialValue: '$year',
+          autofocus: true,
+          selectAllOnFocus: true,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          decoration: InputDecoration(helperText: '$min–$max'),
+          validator: _validateYear,
+          onFieldSubmitted: (_) => submit(context),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Отмена'),
+          ),
+          TextButton(
+            onPressed: () => submit(context),
+            child: const Text('Применить'),
+          ),
+        ],
+      ),
+    );
+
+    if (!context.mounted || result == null || result == year) {
+      return;
+    }
+
+    onChanged(result);
+  }
+
+  String? _validateYear(String? value) {
+    final year = int.tryParse(value ?? '');
+    if (year == null || year < min || year > max) {
+      return 'Укажите год от $min до $max';
+    }
+
+    return null;
+  }
 }
