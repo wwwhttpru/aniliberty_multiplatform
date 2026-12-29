@@ -1,6 +1,5 @@
 import 'package:aniliberty_multiplatform/src/datasource_v2/datasource_v2.dart';
 import 'package:aniliberty_multiplatform/src/features/catalog/data/datasource/catalog_remote_db.dart';
-import 'package:aniliberty_multiplatform/src/features/catalog/domain/catalog_year_presets.dart';
 import 'package:aniliberty_multiplatform/src/features/catalog/domain/repository/catalog_repository.dart';
 import 'package:meta/meta.dart';
 
@@ -36,9 +35,7 @@ class CatalogRepository implements ICatalogRepository {
     final seasons = await _remoteDB.referencesSeasons();
     final sorting = await _remoteDB.referencesSorting();
     final types = await _remoteDB.referencesTypes();
-    final years = ReferencesYearsValue.fromYears(
-      await _remoteDB.referencesYears(),
-    );
+    final years = await _remoteDB.referencesYears();
 
     return AnimeCatalogReferencesModel(
       ageRatings: ageRatings,
@@ -48,12 +45,7 @@ class CatalogRepository implements ICatalogRepository {
       seasons: seasons,
       sorting: sorting,
       types: types,
-      years: years,
-      yearPresets: buildCatalogYearPresets(
-        minYear: years.fromYear,
-        maxYear: years.toYear,
-        currentYear: DateTime.timestamp().year,
-      ),
+      years: ReferencesYearsValue.fromYears(years),
     );
   }
 }

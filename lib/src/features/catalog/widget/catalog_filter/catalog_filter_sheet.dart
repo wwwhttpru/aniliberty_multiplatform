@@ -276,12 +276,12 @@ class _YearFilter extends StatelessWidget {
     title: title,
     subtitle: subtitle,
     child: _FilterBuilder(
-      references: (value) => value,
+      references: (value) => value.years,
       filter: (value) => value.year,
       builder: (context, references, value, wm) => FilterSliderItem(
-        max: references.years.toYear,
-        min: references.years.fromYear,
-        presets: references.yearPresets,
+        max: references.toYear,
+        min: references.fromYear,
+        presets: references.presets,
         minCurrent: value?.fromYear,
         maxCurrent: value?.toYear,
         onChange: wm.selectYear,
