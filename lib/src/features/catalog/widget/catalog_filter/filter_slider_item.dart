@@ -23,18 +23,32 @@ class FilterSliderItem extends StatefulWidget {
 
 class _FilterSliderItemState extends State<FilterSliderItem> {
   late final ValueNotifier<RangeValues> _notifier;
+  late List<_YearPreset> _presets;
+  int _currentYear = DateTime.timestamp().year;
 
   @override
   void initState() {
     super.initState();
     _notifier = ValueNotifier(_initialValue());
+    _presets = _createPresets();
   }
 
   @override
   void didUpdateWidget(covariant FilterSliderItem oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    if (widget.minCurrent != oldWidget.minCurrent ||
+    final boundsChanged =
+        widget.min != oldWidget.min || widget.max != oldWidget.max;
+
+    // The filter can stay open across a UTC year boundary.
+    final currentYear = DateTime.timestamp().year;
+    if (boundsChanged || currentYear != _currentYear) {
+      _currentYear = currentYear;
+      _presets = _createPresets();
+    }
+
+    if (boundsChanged ||
+        widget.minCurrent != oldWidget.minCurrent ||
         widget.maxCurrent != oldWidget.maxCurrent) {
       _notifier.value = _initialValue();
     }
@@ -47,60 +61,79 @@ class _FilterSliderItemState extends State<FilterSliderItem> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final presets = buildCatalogYearPresets(
+  Widget build(BuildContext context) => SliderTheme(
+    data: SliderTheme.of(
+      context,
+    ).copyWith(showValueIndicator: ShowValueIndicator.never),
+    child: ValueListenableBuilder(
+      valueListenable: _notifier,
+      builder: (context, value, _) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 8,
+        children: [
+          if (_presets.isNotEmpty)
+            _YearPresets(
+              presets: _presets,
+              selected: value,
+              onSelected: _onChangeEnd,
+            ),
+          Row(
+            children: [
+              _TextYear(value: value.start),
+              Expanded(
+                child: RangeSlider(
+                  onChanged: _onChange,
+                  onChangeEnd: _onChangeEnd,
+                  divisions: widget.max == widget.min
+                      ? null
+                      : widget.max - widget.min,
+                  min: widget.min.toDouble(),
+                  max: widget.max.toDouble(),
+                  labels: RangeLabels(
+                    value.start.toInt().toString(),
+                    value.end.toInt().toString(),
+                  ),
+                  values: value,
+                ),
+              ),
+              _TextYear(value: value.end),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+
+  List<_YearPreset> _createPresets() {
+    if (widget.min == widget.max) {
+      return const [];
+    }
+
+    final periods = buildCatalogYearPresets(
       minYear: widget.min,
       maxYear: widget.max,
-      currentYear: DateTime.timestamp().year,
+      currentYear: _currentYear,
     );
-    final periods = [
-      for (final preset in presets)
-        RangeValues(preset.fromYear.toDouble(), preset.toYear.toDouble()),
-    ];
 
-    return SliderTheme(
-      data: SliderTheme.of(
-        context,
-      ).copyWith(showValueIndicator: ShowValueIndicator.never),
-      child: ValueListenableBuilder(
-        valueListenable: _notifier,
-        builder: (context, value, _) => Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 8,
-          children: [
-            if (widget.min < widget.max)
-              _YearPresets(
-                periods: periods,
-                selected: value,
-                onSelected: _onChangeEnd,
-              ),
-            Row(
-              children: [
-                _TextYear(value: value.start),
-                Expanded(
-                  child: RangeSlider(
-                    onChanged: _onChange,
-                    onChangeEnd: _onChangeEnd,
-                    divisions: widget.max == widget.min
-                        ? null
-                        : widget.max - widget.min,
-                    min: widget.min.toDouble(),
-                    max: widget.max.toDouble(),
-                    labels: RangeLabels(
-                      value.start.toInt().toString(),
-                      value.end.toInt().toString(),
-                    ),
-                    values: value,
-                  ),
-                ),
-                _TextYear(value: value.end),
-              ],
-            ),
-          ],
+    return [
+      for (final period in periods)
+        (
+          range: RangeValues(
+            period.fromYear.toDouble(),
+            period.toYear.toDouble(),
+          ),
+          label: _presetLabel(period.fromYear, period.toYear),
         ),
-      ),
-    );
+    ];
+  }
+
+  String _presetLabel(int start, int end) {
+    if (end == 1999) {
+      return 'до 2000';
+    }
+
+    return start == end ? '$start' : '$start–$end';
   }
 
   RangeValues _initialValue() {
@@ -120,13 +153,15 @@ class _FilterSliderItemState extends State<FilterSliderItem> {
   }
 }
 
+typedef _YearPreset = ({RangeValues range, String label});
+
 class _YearPresets extends StatelessWidget {
-  final List<RangeValues> periods;
+  final List<_YearPreset> presets;
   final RangeValues selected;
   final ValueChanged<RangeValues> onSelected;
 
   const _YearPresets({
-    required this.periods,
+    required this.presets,
     required this.selected,
     required this.onSelected,
   });
@@ -136,25 +171,15 @@ class _YearPresets extends StatelessWidget {
     spacing: 8,
     runSpacing: 8,
     children: [
-      for (final period in periods)
+      for (final preset in presets)
         ChoiceChip(
-          label: Text(_label(period)),
-          selected: selected == period,
+          label: Text(preset.label),
+          selected: selected == preset.range,
           showCheckmark: false,
-          onSelected: (_) => onSelected(period),
+          onSelected: (_) => onSelected(preset.range),
         ),
     ],
   );
-
-  String _label(RangeValues period) {
-    final start = period.start.toInt();
-    final end = period.end.toInt();
-    if (end == 1999) {
-      return 'до 2000';
-    }
-
-    return start == end ? '$start' : '$start–$end';
-  }
 }
 
 class _TextYear extends StatelessWidget {
