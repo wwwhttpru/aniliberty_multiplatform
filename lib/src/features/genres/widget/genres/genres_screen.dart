@@ -6,6 +6,7 @@ import 'package:aniliberty_multiplatform/src/features/genres/widget/common/genre
 import 'package:aniliberty_multiplatform/src/features/genres/widget/consumer/consumer.dart';
 import 'package:aniliberty_multiplatform/src/features/genres/widget/scope/scope.dart';
 import 'package:aniliberty_multiplatform/src/features/genres/widget/widget_model/genres_wm.dart';
+import 'package:aniliberty_multiplatform/src/features/search/widget/local_search_field.dart';
 import 'package:material_ui/material_ui.dart';
 
 class GenresScreen extends StatefulWidget {
@@ -62,7 +63,7 @@ class _ProgressLayout extends StatelessWidget {
   Widget build(BuildContext context) => GridView.builder(
     scrollCacheExtent: const ScrollCacheExtent.pixels(1000),
     padding: context.spacingAll,
-    gridDelegate: _SuccessLayout.gridDelegate,
+    gridDelegate: _GenreGrid.gridDelegate,
     itemBuilder: (context, index) => GenreGridProgressItem(
       key: ValueKey('genre_grid_progress_item_$index'),
     ),
@@ -70,10 +71,91 @@ class _ProgressLayout extends StatelessWidget {
   );
 }
 
-class _SuccessLayout extends StatelessWidget {
+class _SuccessLayout extends StatefulWidget {
   final AnimeGenresModel animeGenres;
 
   const _SuccessLayout(this.animeGenres);
+
+  @override
+  State<_SuccessLayout> createState() => _SuccessLayoutState();
+}
+
+class _SuccessLayoutState extends State<_SuccessLayout> {
+  late final ValueNotifier<List<AnimeGenreModel>> _visibleGenres;
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _visibleGenres = ValueNotifier(widget.animeGenres.genres);
+  }
+
+  @override
+  void didUpdateWidget(covariant _SuccessLayout oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.animeGenres, widget.animeGenres)) {
+      _updateVisibleGenres();
+    }
+  }
+
+  @override
+  void dispose() {
+    _visibleGenres.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      Padding(
+        padding: context.spacingH,
+        child: LocalSearchField(
+          hint: 'Найти жанр',
+          onChanged: _onSearchChanged,
+        ),
+      ),
+      Expanded(
+        child: ValueListenableBuilder(
+          valueListenable: _visibleGenres,
+          builder: (context, genres, _) {
+            if (genres.isEmpty) {
+              return const Center(child: Text('Жанры не найдены'));
+            }
+
+            return _GenreGrid(genres, key: ValueKey(_query));
+          },
+        ),
+      ),
+    ],
+  );
+
+  void _onSearchChanged(String value) {
+    final query = value.trim().toLowerCase();
+    if (query == _query) {
+      return;
+    }
+
+    _query = query;
+    _updateVisibleGenres();
+  }
+
+  void _updateVisibleGenres() {
+    final genres = widget.animeGenres.genres;
+    if (_query.isEmpty) {
+      _visibleGenres.value = genres;
+      return;
+    }
+
+    _visibleGenres.value = genres
+        .where((genre) => genre.name.toLowerCase().contains(_query))
+        .toList(growable: false);
+  }
+}
+
+class _GenreGrid extends StatelessWidget {
+  final List<AnimeGenreModel> genres;
+
+  const _GenreGrid(this.genres, {super.key});
 
   /// Shared grid delegate for the genre grid.
   static const gridDelegate = SliverGridDelegateWithMaxCrossAxisExtent(
@@ -88,23 +170,22 @@ class _SuccessLayout extends StatelessWidget {
     scrollCacheExtent: const ScrollCacheExtent.pixels(1000),
     padding: context.spacingAll,
     gridDelegate: gridDelegate,
+    itemCount: genres.length,
     itemBuilder: (context, index) {
-      final value = animeGenres.genres[index];
+      final genre = genres.elementAtOrNull(index);
+      if (genre == null) {
+        return null;
+      }
+
       return GenreGridItem(
-        key: ValueKey(value.id),
-        animeGenre: value,
-        onTap: () => _onTap(context, value.id),
+        key: ValueKey(genre.id),
+        animeGenre: genre,
+        onTap: () => _openGenre(context, genre.id),
       );
     },
-    itemCount: animeGenres.genres.length,
   );
 
-  void _onTap(BuildContext context, int genreId) {
-    final wm = GenresScope.genresWMOf(
-      context,
-      listen: false,
-    );
-
-    return wm.openGenre(genreId);
+  void _openGenre(BuildContext context, int genreId) {
+    GenresScope.genresWMOf(context, listen: false).openGenre(genreId);
   }
 }
