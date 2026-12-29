@@ -63,7 +63,7 @@ class _ProgressLayout extends StatelessWidget {
   Widget build(BuildContext context) => GridView.builder(
     scrollCacheExtent: const ScrollCacheExtent.pixels(1000),
     padding: context.spacingAll,
-    gridDelegate: _SuccessLayout.gridDelegate,
+    gridDelegate: _GenreGrid.gridDelegate,
     itemBuilder: (context, index) => GenreGridProgressItem(
       key: ValueKey('genre_grid_progress_item_$index'),
     ),
@@ -76,6 +76,87 @@ class _SuccessLayout extends StatefulWidget {
 
   const _SuccessLayout(this.animeGenres);
 
+  @override
+  State<_SuccessLayout> createState() => _SuccessLayoutState();
+}
+
+class _SuccessLayoutState extends State<_SuccessLayout> {
+  late final ValueNotifier<List<AnimeGenreModel>> _visibleGenres;
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _visibleGenres = ValueNotifier(widget.animeGenres.genres);
+  }
+
+  @override
+  void didUpdateWidget(covariant _SuccessLayout oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.animeGenres, widget.animeGenres)) {
+      _updateVisibleGenres();
+    }
+  }
+
+  @override
+  void dispose() {
+    _visibleGenres.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      Padding(
+        padding: context.spacingH,
+        child: LocalSearchField(
+          hint: 'Найти жанр',
+          onChanged: _onSearchChanged,
+        ),
+      ),
+      Expanded(
+        child: ValueListenableBuilder(
+          valueListenable: _visibleGenres,
+          builder: (context, genres, _) {
+            if (genres.isEmpty) {
+              return const Center(child: Text('Жанры не найдены'));
+            }
+
+            return _GenreGrid(genres, key: ValueKey(_query));
+          },
+        ),
+      ),
+    ],
+  );
+
+  void _onSearchChanged(String value) {
+    final query = value.trim().toLowerCase();
+    if (query == _query) {
+      return;
+    }
+
+    _query = query;
+    _updateVisibleGenres();
+  }
+
+  void _updateVisibleGenres() {
+    final genres = widget.animeGenres.genres;
+    if (_query.isEmpty) {
+      _visibleGenres.value = genres;
+      return;
+    }
+
+    _visibleGenres.value = genres
+        .where((genre) => genre.name.toLowerCase().contains(_query))
+        .toList(growable: false);
+  }
+}
+
+class _GenreGrid extends StatelessWidget {
+  final List<AnimeGenreModel> genres;
+
+  const _GenreGrid(this.genres, {super.key});
+
   /// Shared grid delegate for the genre grid.
   static const gridDelegate = SliverGridDelegateWithMaxCrossAxisExtent(
     maxCrossAxisExtent: 200,
@@ -85,79 +166,26 @@ class _SuccessLayout extends StatefulWidget {
   );
 
   @override
-  State<_SuccessLayout> createState() => _SuccessLayoutState();
-}
+  Widget build(BuildContext context) => GridView.builder(
+    scrollCacheExtent: const ScrollCacheExtent.pixels(1000),
+    padding: context.spacingAll,
+    gridDelegate: gridDelegate,
+    itemCount: genres.length,
+    itemBuilder: (context, index) {
+      final genre = genres.elementAtOrNull(index);
+      if (genre == null) {
+        return null;
+      }
 
-class _SuccessLayoutState extends State<_SuccessLayout> {
-  String _query = '';
-  List<AnimeGenreModel>? _filteredGenres;
+      return GenreGridItem(
+        key: ValueKey(genre.id),
+        animeGenre: genre,
+        onTap: () => _openGenre(context, genre.id),
+      );
+    },
+  );
 
-  @override
-  void didUpdateWidget(covariant _SuccessLayout oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (!identical(oldWidget.animeGenres, widget.animeGenres)) {
-      _applyFilter();
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final genres = _filteredGenres ?? widget.animeGenres.genres;
-    return Column(
-      children: [
-        Padding(
-          padding: context.spacingH,
-          child: LocalSearchField(hint: 'Найти жанр', onChanged: _onSearch),
-        ),
-        if (genres.isEmpty)
-          const Expanded(child: Center(child: Text('Жанры не найдены')))
-        else
-          Expanded(
-            child: GridView.builder(
-              key: ValueKey(_query),
-              scrollCacheExtent: const ScrollCacheExtent.pixels(1000),
-              padding: context.spacingAll,
-              gridDelegate: _SuccessLayout.gridDelegate,
-              itemBuilder: (context, index) {
-                final value = genres.elementAtOrNull(index);
-                if (value == null) return null;
-                return GenreGridItem(
-                  key: ValueKey(value.id),
-                  animeGenre: value,
-                  onTap: () => _onTap(context, value.id),
-                );
-              },
-              itemCount: genres.length,
-            ),
-          ),
-      ],
-    );
-  }
-
-  void _onSearch(String value) {
-    final query = value.trim().toLowerCase();
-    if (query == _query) return;
-
-    setState(() {
-      _query = query;
-      _applyFilter();
-    });
-  }
-
-  void _applyFilter() {
-    _filteredGenres = _query.isEmpty
-        ? null
-        : widget.animeGenres.genres
-              .where((genre) => genre.name.toLowerCase().contains(_query))
-              .toList(growable: false);
-  }
-
-  void _onTap(BuildContext context, int genreId) {
-    final wm = GenresScope.genresWMOf(
-      context,
-      listen: false,
-    );
-
-    return wm.openGenre(genreId);
+  void _openGenre(BuildContext context, int genreId) {
+    GenresScope.genresWMOf(context, listen: false).openGenre(genreId);
   }
 }
