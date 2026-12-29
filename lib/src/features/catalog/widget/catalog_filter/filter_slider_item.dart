@@ -59,7 +59,9 @@ class _FilterSliderItemState extends State<FilterSliderItem> {
             child: RangeSlider(
               onChanged: _onChange,
               onChangeEnd: _onChangeEnd,
-              divisions: widget.max - widget.min,
+              divisions: widget.max == widget.min
+                  ? null
+                  : widget.max - widget.min,
               min: widget.min.toDouble(),
               max: widget.max.toDouble(),
               labels: RangeLabels(
