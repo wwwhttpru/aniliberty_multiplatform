@@ -80,7 +80,7 @@ class RetryDioInterceptor extends Interceptor {
     final delay = _delayForAttempt(retryCount);
     _logger.debug(
       'Retrying request (attempt $retryCount/$_maxRetryCount) '
-      'after ${delay.inMilliseconds}ms: ${err.requestOptions.uri}',
+      'after ${delay.inMilliseconds}ms: ${err.requestOptions.uri.path}',
     );
 
     // Create new request options with retry count
