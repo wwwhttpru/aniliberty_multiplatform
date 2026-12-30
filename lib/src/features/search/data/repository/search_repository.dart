@@ -29,7 +29,10 @@ final class SearchRepository implements ISearchRepository {
   }) : _cache = <String, AnimeSearchModel>{};
 
   @override
-  Future<AnimeSearchModel> searchReleases(String query) async {
+  Future<AnimeSearchModel> searchReleases(
+    String query, {
+    required SearchCancellation cancellation,
+  }) async {
     if (query.isEmpty) {
       return const AnimeSearchModel(releases: []);
     }
@@ -39,8 +42,11 @@ final class SearchRepository implements ISearchRepository {
       return fromCache;
     }
 
-    final model = await _remoteDB.searchReleases(query);
-    _cache[query] = model;
+    final model = await _remoteDB.searchReleases(
+      query,
+      cancellation: cancellation,
+    );
+    if (!cancellation.isCancelled) _cache[query] = model;
     return model;
   }
 }

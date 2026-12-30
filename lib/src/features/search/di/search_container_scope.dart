@@ -119,7 +119,7 @@ class SearchContainerScope extends DataScopeContainer<SearchContainerInputScope>
       searchNavigationInteractor: _navigationInteractor.get,
       releasesNavigationInteractor: data.releasesNavigationInteractor,
     ),
-    init: (value) => value.init(),
+    init: (_) => Future<void>.value(),
     dispose: (value) => value.dispose(),
   );
 }
