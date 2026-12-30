@@ -60,28 +60,28 @@ class _SuccessLayout extends StatefulWidget {
 }
 
 class _SuccessLayoutState extends State<_SuccessLayout> {
-  late final ValueNotifier<List<AnimeFranchiseModel>> _visibleFranchises;
-  late List<AnimeFranchiseModel> _franchises;
-  _FranchiseSort _sort = _FranchiseSort.original;
+  final _sort = ValueNotifier(_FranchiseSort.parts);
+  final _visibleFranchises = ValueNotifier<List<AnimeFranchiseModel>>(const []);
+  late List<AnimeFranchiseModel> _sortedFranchises;
   String _query = '';
 
   @override
   void initState() {
     super.initState();
-    _franchises = widget.animeFranchises.franchises;
-    _visibleFranchises = ValueNotifier(_franchises);
+    _applySort();
   }
 
   @override
   void didUpdateWidget(covariant _SuccessLayout oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.animeFranchises, widget.animeFranchises)) {
-      _applySort(_sort);
+      _applySort();
     }
   }
 
   @override
   void dispose() {
+    _sort.dispose();
     _visibleFranchises.dispose();
     super.dispose();
   }
@@ -97,30 +97,11 @@ class _SuccessLayoutState extends State<_SuccessLayout> {
       SliverPadding(
         padding: context.spacingH,
         sliver: SliverToBoxAdapter(
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Франшизы',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              PopupMenuButton<_FranchiseSort>(
-                tooltip: 'Сортировка франшиз',
-                icon: const Icon(Icons.sort),
-                onSelected: _applySort,
-                itemBuilder: (context) => [
-                  for (final sort in _FranchiseSort.values)
-                    CheckedPopupMenuItem(
-                      value: sort,
-                      checked: sort == _sort,
-                      child: Text(sort.label),
-                    ),
-                ],
-              ),
-            ],
+          child: Text(
+            'Франшизы',
+            style: Theme.of(
+              context,
+            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
           ),
         ),
       ),
@@ -130,6 +111,27 @@ class _SuccessLayoutState extends State<_SuccessLayout> {
           child: LocalSearchField(
             hint: 'Поиск франшизы',
             onChanged: _onSearchChanged,
+          ),
+        ),
+      ),
+      SliverPadding(
+        padding: context.spacingAll.copyWith(top: 0),
+        sliver: SliverToBoxAdapter(
+          child: ValueListenableBuilder(
+            valueListenable: _sort,
+            builder: (context, selected, _) => Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final sort in _FranchiseSort.values)
+                  ChoiceChip(
+                    label: Text(sort.label),
+                    selected: sort == selected,
+                    showCheckmark: false,
+                    onSelected: (_) => _onSortChanged(sort),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -166,19 +168,30 @@ class _SuccessLayoutState extends State<_SuccessLayout> {
     _updateVisibleFranchises();
   }
 
-  void _applySort(_FranchiseSort sort) {
-    _sort = sort;
-    _franchises = sort.apply(widget.animeFranchises.franchises);
+  void _onSortChanged(_FranchiseSort sort) {
+    if (sort == _sort.value) {
+      return;
+    }
+
+    _sort.value = sort;
+    _applySort();
+  }
+
+  void _applySort() {
+    // Search reuses this order until the data or the selected sort changes.
+    _sortedFranchises = widget.animeFranchises.franchises.sorted(
+      _sort.value.compare,
+    );
     _updateVisibleFranchises();
   }
 
   void _updateVisibleFranchises() {
     if (_query.isEmpty) {
-      _visibleFranchises.value = _franchises;
+      _visibleFranchises.value = _sortedFranchises;
       return;
     }
 
-    _visibleFranchises.value = _franchises
+    _visibleFranchises.value = _sortedFranchises
         .where(
           (franchise) =>
               franchise.name.toLowerCase().contains(_query) ||
@@ -189,7 +202,6 @@ class _SuccessLayoutState extends State<_SuccessLayout> {
 }
 
 enum _FranchiseSort {
-  original('По умолчанию'),
   parts('По числу частей'),
   name('По алфавиту'),
   newest('По свежести'),
@@ -199,26 +211,23 @@ enum _FranchiseSort {
 
   const _FranchiseSort(this.label);
 
-  List<AnimeFranchiseModel> apply(List<AnimeFranchiseModel> franchises) {
-    if (this == original) {
-      return franchises;
+  int compare(AnimeFranchiseModel a, AnimeFranchiseModel b) {
+    final order = switch (this) {
+      parts => b.totalReleases.compareTo(a.totalReleases),
+      newest => b.lastYear.compareTo(a.lastYear),
+      duration => b.totalDurationInSeconds.compareTo(a.totalDurationInSeconds),
+      name => 0,
+    };
+
+    if (order != 0) {
+      return order;
     }
 
-    return franchises.sorted((a, b) {
-      final order = switch (this) {
-        parts => b.totalReleases.compareTo(a.totalReleases),
-        newest => b.lastYear.compareTo(a.lastYear),
-        duration => b.totalDurationInSeconds.compareTo(
-          a.totalDurationInSeconds,
-        ),
-        name || original => 0,
-      };
-
-      return order != 0
-          ? order
-          : a.name.toLowerCase().compareTo(b.name.toLowerCase());
-    });
+    return _sortKey(a.name).compareTo(_sortKey(b.name));
   }
+
+  // In code point order, ё would follow я.
+  String _sortKey(String title) => title.toLowerCase().replaceAll('ё', 'е');
 }
 
 class _FranchiseGrid extends StatelessWidget {
