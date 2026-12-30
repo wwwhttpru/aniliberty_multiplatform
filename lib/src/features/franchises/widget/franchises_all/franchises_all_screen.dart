@@ -1,9 +1,10 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/datasource_v2/datasource_v2.dart';
 import 'package:aniliberty_multiplatform/src/features/franchises/domain/domain.dart';
-import 'package:aniliberty_multiplatform/src/features/franchises/widget/common/common.dart';
 import 'package:aniliberty_multiplatform/src/features/franchises/widget/consumer/consumer.dart';
+import 'package:aniliberty_multiplatform/src/features/franchises/widget/franchises_all/franchise_list_item.dart';
 import 'package:aniliberty_multiplatform/src/features/franchises/widget/scope/scope.dart';
+import 'package:aniliberty_multiplatform/src/features/franchises/widget/widget_model/franchise_release_cache.dart';
 import 'package:aniliberty_multiplatform/src/features/franchises/widget/widget_model/widget_model.dart';
 import 'package:aniliberty_multiplatform/src/features/search/widget/local_search_field.dart';
 import 'package:collection/collection.dart';
@@ -62,12 +63,15 @@ class _SuccessLayout extends StatefulWidget {
 class _SuccessLayoutState extends State<_SuccessLayout> {
   final _sort = ValueNotifier(_FranchiseSort.parts);
   final _visibleFranchises = ValueNotifier<List<AnimeFranchiseModel>>(const []);
+  late final FranchiseReleaseCache _releaseCache;
   late List<AnimeFranchiseModel> _sortedFranchises;
   String _query = '';
 
   @override
   void initState() {
     super.initState();
+    final scope = FranchisesScope.containerOf(context, listen: false);
+    _releaseCache = FranchiseReleaseCache(scope.repository);
     _applySort();
   }
 
@@ -88,7 +92,6 @@ class _SuccessLayoutState extends State<_SuccessLayout> {
 
   @override
   Widget build(BuildContext context) => CustomScrollView(
-    scrollCacheExtent: const ScrollCacheExtent.pixels(1000),
     slivers: [
       SliverPadding(
         padding: context.spacingAll.copyWith(bottom: 16),
@@ -147,7 +150,7 @@ class _SuccessLayoutState extends State<_SuccessLayout> {
               );
             }
 
-            return _FranchiseGrid(franchises);
+            return _FranchiseList(franchises, _releaseCache);
           },
         ),
       ),
@@ -230,29 +233,25 @@ enum _FranchiseSort {
   String _sortKey(String title) => title.toLowerCase().replaceAll('ё', 'е');
 }
 
-class _FranchiseGrid extends StatelessWidget {
+class _FranchiseList extends StatelessWidget {
   final List<AnimeFranchiseModel> franchises;
+  final FranchiseReleaseCache releaseCache;
 
-  const _FranchiseGrid(this.franchises);
+  const _FranchiseList(this.franchises, this.releaseCache);
 
   @override
-  Widget build(BuildContext context) => SliverGrid.builder(
-    gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-      maxCrossAxisExtent: 420,
-      childAspectRatio: 420 / 200, // 420 - width, 200 - height
-      mainAxisExtent: 200,
-      mainAxisSpacing: 12,
-      crossAxisSpacing: 12,
-    ),
+  Widget build(BuildContext context) => SliverList.separated(
+    separatorBuilder: (context, index) => const SizedBox(height: 12),
     itemBuilder: (context, index) {
       final animeFranchise = franchises.elementAtOrNull(index);
       if (animeFranchise == null) {
         return null;
       }
 
-      return FranchiseCardItem(
+      return FranchiseListItem(
         key: ValueKey(animeFranchise.id),
         animeFranchise: animeFranchise,
+        releaseCache: releaseCache,
       );
     },
     itemCount: franchises.length,
