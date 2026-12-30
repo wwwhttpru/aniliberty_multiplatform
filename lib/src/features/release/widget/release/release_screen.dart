@@ -110,7 +110,7 @@ class _CompactLayout extends StatelessWidget {
         SliverPadding(
           padding: paddingH.copyWith(top: 16, bottom: 8),
           sliver: SliverToBoxAdapter(
-            child: _DescriptionLayout(animeRelease.description),
+            child: _DescriptionLayout(animeRelease),
           ),
         ),
         SliverPadding(
@@ -167,7 +167,7 @@ class _ExpandedLayout extends StatelessWidget {
         SliverPadding(
           padding: paddingH.copyWith(top: 16, bottom: 8),
           sliver: SliverToBoxAdapter(
-            child: _DescriptionLayout(animeRelease.description),
+            child: _DescriptionLayout(animeRelease),
           ),
         ),
         SliverPadding(
@@ -353,26 +353,39 @@ class _InfoRow extends StatelessWidget {
 }
 
 class _DescriptionLayout extends StatelessWidget {
-  final String? description;
+  final AnimeReleaseModel animeRelease;
 
-  const _DescriptionLayout(this.description);
+  const _DescriptionLayout(this.animeRelease);
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final notification = animeRelease.notification?.trim();
 
-    final value = description;
-    if (value == null) {
-      return const SizedBox.shrink();
-    }
-
-    return Text(
-      value,
-      style: theme.textTheme.bodyMedium?.copyWith(
-        color: theme.colorScheme.onSurface,
-        height: 1.5,
-      ),
-      textAlign: TextAlign.justify,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        if (animeRelease.description case final description?
+            when description.trim().isNotEmpty)
+          Text(
+            description,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurface,
+              height: 1.5,
+            ),
+            textAlign: TextAlign.justify,
+          ),
+        if (notification != null && notification.isNotEmpty)
+          Card(
+            margin: EdgeInsets.zero,
+            color: theme.colorScheme.secondaryContainer,
+            child: ListTile(
+              leading: const Icon(Icons.campaign_outlined),
+              title: Text(notification),
+            ),
+          ),
+      ],
     );
   }
 }
