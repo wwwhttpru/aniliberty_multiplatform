@@ -1,8 +1,8 @@
 import 'package:aniliberty_multiplatform/src/core/core.dart';
 import 'package:aniliberty_multiplatform/src/datasource_v2/datasource_v2.dart';
 import 'package:aniliberty_multiplatform/src/features/franchises/domain/domain.dart';
-import 'package:aniliberty_multiplatform/src/features/franchises/widget/common/common.dart';
 import 'package:aniliberty_multiplatform/src/features/franchises/widget/consumer/consumer.dart';
+import 'package:aniliberty_multiplatform/src/features/franchises/widget/franchises_all/franchise_list_item.dart';
 import 'package:aniliberty_multiplatform/src/features/franchises/widget/scope/scope.dart';
 import 'package:aniliberty_multiplatform/src/features/franchises/widget/widget_model/widget_model.dart';
 import 'package:aniliberty_multiplatform/src/features/search/widget/local_search_field.dart';
@@ -147,7 +147,7 @@ class _SuccessLayoutState extends State<_SuccessLayout> {
               );
             }
 
-            return _FranchiseGrid(franchises);
+            return _FranchiseList(franchises);
           },
         ),
       ),
@@ -230,27 +230,21 @@ enum _FranchiseSort {
   String _sortKey(String title) => title.toLowerCase().replaceAll('ё', 'е');
 }
 
-class _FranchiseGrid extends StatelessWidget {
+class _FranchiseList extends StatelessWidget {
   final List<AnimeFranchiseModel> franchises;
 
-  const _FranchiseGrid(this.franchises);
+  const _FranchiseList(this.franchises);
 
   @override
-  Widget build(BuildContext context) => SliverGrid.builder(
-    gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-      maxCrossAxisExtent: 420,
-      childAspectRatio: 420 / 200, // 420 - width, 200 - height
-      mainAxisExtent: 200,
-      mainAxisSpacing: 12,
-      crossAxisSpacing: 12,
-    ),
+  Widget build(BuildContext context) => SliverList.separated(
+    separatorBuilder: (context, index) => const SizedBox(height: 12),
     itemBuilder: (context, index) {
       final animeFranchise = franchises.elementAtOrNull(index);
       if (animeFranchise == null) {
         return null;
       }
 
-      return FranchiseCardItem(
+      return FranchiseListItem(
         key: ValueKey(animeFranchise.id),
         animeFranchise: animeFranchise,
       );

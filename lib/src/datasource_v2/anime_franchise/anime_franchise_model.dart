@@ -39,18 +39,45 @@ abstract class AnimeFranchiseModel with _$AnimeFranchiseModel {
       args: [totalReleases],
     );
 
-    final episodeLabel = Intl.plural(
-      totalEpisodes,
-      one: '$totalEpisodes эпизод',
-      few: '$totalEpisodes эпизода',
-      many: '$totalEpisodes эпизодов',
-      other: '$totalEpisodes эпизодов', // Фолбэк
-      locale: 'ru', // Указываем локаль
-      name: 'EpisodeText',
-      args: [totalEpisodes],
+    return '$seasonLabel • $_episodeLabel';
+  }
+
+  /// A franchise can also include films and specials.
+  String get partsAndEpisodesLabel {
+    final parts = Intl.plural(
+      totalReleases,
+      one: '$totalReleases часть',
+      few: '$totalReleases части',
+      other: '$totalReleases частей',
+      locale: 'ru',
     );
 
-    return '$seasonLabel • $episodeLabel';
+    return '$parts • $_episodeLabel';
+  }
+
+  String get _episodeLabel => Intl.plural(
+    totalEpisodes,
+    one: '$totalEpisodes эпизод',
+    few: '$totalEpisodes эпизода',
+    many: '$totalEpisodes эпизодов',
+    other: '$totalEpisodes эпизодов',
+    locale: 'ru',
+    name: 'EpisodeText',
+    args: [totalEpisodes],
+  );
+
+  String get yearsAndDurationLabel {
+    final duration = totalDuration?.trim();
+    if (duration != null && duration.isNotEmpty) {
+      return '$yearsLabel • $duration';
+    }
+
+    if (totalDurationInSeconds <= 0) {
+      return yearsLabel;
+    }
+
+    final hours = (totalDurationInSeconds / 3600).toStringAsFixed(1);
+    return '$yearsLabel • $hours ч';
   }
 
   /// Возвращает всю информацию в одной строке, разделяя через •
