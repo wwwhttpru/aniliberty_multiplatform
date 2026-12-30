@@ -17,7 +17,7 @@ class ScheduleRepository implements IScheduleRepository {
   Future<AnimeSchedulePublishListModel> readScheduleWeekFromNetwork() async {
     final weekData = await _remoteDB.getScheduleWeek();
 
-    // Группируем расписания по дням выхода и сразу сортируем внутри групп
+    // Keep the API order within each day. updatedAt tracks release edits.
     final groupedSchedules =
         <AnimeReleasePublishDayModel, List<AnimeScheduleModel>>{};
 
@@ -26,12 +26,7 @@ class ScheduleRepository implements IScheduleRepository {
       groupedSchedules.putIfAbsent(publishDay, () => []).add(schedule);
     }
 
-    // Сортируем дни выхода и сразу формируем итоговый список с отсортированными расписаниями
     final publishSchedules = groupedSchedules.entries.map((entry) {
-      // Сортируем расписания внутри каждого дня по времени выхода
-      entry.value.sort(
-        (a, b) => a.release.updatedAt.compareTo(b.release.updatedAt),
-      );
       return AnimeSchedulePublishModel(
         publishDay: entry.key,
         schedules: List<AnimeScheduleModel>.unmodifiable(entry.value),
