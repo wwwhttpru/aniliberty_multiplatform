@@ -6,6 +6,7 @@ import 'package:aniliberty_multiplatform/src/features/franchises/widget/consumer
 import 'package:aniliberty_multiplatform/src/features/franchises/widget/scope/scope.dart';
 import 'package:aniliberty_multiplatform/src/features/franchises/widget/widget_model/widget_model.dart';
 import 'package:aniliberty_multiplatform/src/features/search/widget/local_search_field.dart';
+import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 
 class FranchisesAllScreen extends StatefulWidget {
@@ -60,19 +61,22 @@ class _SuccessLayout extends StatefulWidget {
 
 class _SuccessLayoutState extends State<_SuccessLayout> {
   late final ValueNotifier<List<AnimeFranchiseModel>> _visibleFranchises;
+  late List<AnimeFranchiseModel> _franchises;
+  _FranchiseSort _sort = _FranchiseSort.original;
   String _query = '';
 
   @override
   void initState() {
     super.initState();
-    _visibleFranchises = ValueNotifier(widget.animeFranchises.franchises);
+    _franchises = widget.animeFranchises.franchises;
+    _visibleFranchises = ValueNotifier(_franchises);
   }
 
   @override
   void didUpdateWidget(covariant _SuccessLayout oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.animeFranchises, widget.animeFranchises)) {
-      _updateVisibleFranchises();
+      _applySort(_sort);
     }
   }
 
@@ -93,11 +97,30 @@ class _SuccessLayoutState extends State<_SuccessLayout> {
       SliverPadding(
         padding: context.spacingH,
         sliver: SliverToBoxAdapter(
-          child: Text(
-            'Франшизы',
-            style: Theme.of(
-              context,
-            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Франшизы',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              PopupMenuButton<_FranchiseSort>(
+                tooltip: 'Сортировка франшиз',
+                icon: const Icon(Icons.sort),
+                onSelected: _applySort,
+                itemBuilder: (context) => [
+                  for (final sort in _FranchiseSort.values)
+                    CheckedPopupMenuItem(
+                      value: sort,
+                      checked: sort == _sort,
+                      child: Text(sort.label),
+                    ),
+                ],
+              ),
+            ],
           ),
         ),
       ),
@@ -143,20 +166,58 @@ class _SuccessLayoutState extends State<_SuccessLayout> {
     _updateVisibleFranchises();
   }
 
+  void _applySort(_FranchiseSort sort) {
+    _sort = sort;
+    _franchises = sort.apply(widget.animeFranchises.franchises);
+    _updateVisibleFranchises();
+  }
+
   void _updateVisibleFranchises() {
-    final franchises = widget.animeFranchises.franchises;
     if (_query.isEmpty) {
-      _visibleFranchises.value = franchises;
+      _visibleFranchises.value = _franchises;
       return;
     }
 
-    _visibleFranchises.value = franchises
+    _visibleFranchises.value = _franchises
         .where(
           (franchise) =>
               franchise.name.toLowerCase().contains(_query) ||
               franchise.nameEnglish.toLowerCase().contains(_query),
         )
         .toList(growable: false);
+  }
+}
+
+enum _FranchiseSort {
+  original('По умолчанию'),
+  parts('По числу частей'),
+  name('По алфавиту'),
+  newest('По свежести'),
+  duration('По длительности');
+
+  final String label;
+
+  const _FranchiseSort(this.label);
+
+  List<AnimeFranchiseModel> apply(List<AnimeFranchiseModel> franchises) {
+    if (this == original) {
+      return franchises;
+    }
+
+    return franchises.sorted((a, b) {
+      final order = switch (this) {
+        parts => b.totalReleases.compareTo(a.totalReleases),
+        newest => b.lastYear.compareTo(a.lastYear),
+        duration => b.totalDurationInSeconds.compareTo(
+          a.totalDurationInSeconds,
+        ),
+        name || original => 0,
+      };
+
+      return order != 0
+          ? order
+          : a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    });
   }
 }
 
