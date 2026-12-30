@@ -4,6 +4,7 @@ import 'package:aniliberty_multiplatform/src/features/franchises/domain/domain.d
 import 'package:aniliberty_multiplatform/src/features/franchises/widget/consumer/consumer.dart';
 import 'package:aniliberty_multiplatform/src/features/franchises/widget/franchises_all/franchise_list_item.dart';
 import 'package:aniliberty_multiplatform/src/features/franchises/widget/scope/scope.dart';
+import 'package:aniliberty_multiplatform/src/features/franchises/widget/widget_model/franchise_release_cache.dart';
 import 'package:aniliberty_multiplatform/src/features/franchises/widget/widget_model/widget_model.dart';
 import 'package:aniliberty_multiplatform/src/features/search/widget/local_search_field.dart';
 import 'package:collection/collection.dart';
@@ -62,12 +63,15 @@ class _SuccessLayout extends StatefulWidget {
 class _SuccessLayoutState extends State<_SuccessLayout> {
   final _sort = ValueNotifier(_FranchiseSort.parts);
   final _visibleFranchises = ValueNotifier<List<AnimeFranchiseModel>>(const []);
+  late final FranchiseReleaseCache _releaseCache;
   late List<AnimeFranchiseModel> _sortedFranchises;
   String _query = '';
 
   @override
   void initState() {
     super.initState();
+    final scope = FranchisesScope.containerOf(context, listen: false);
+    _releaseCache = FranchiseReleaseCache(scope.repository);
     _applySort();
   }
 
@@ -88,7 +92,6 @@ class _SuccessLayoutState extends State<_SuccessLayout> {
 
   @override
   Widget build(BuildContext context) => CustomScrollView(
-    scrollCacheExtent: const ScrollCacheExtent.pixels(1000),
     slivers: [
       SliverPadding(
         padding: context.spacingAll.copyWith(bottom: 16),
@@ -147,7 +150,7 @@ class _SuccessLayoutState extends State<_SuccessLayout> {
               );
             }
 
-            return _FranchiseList(franchises);
+            return _FranchiseList(franchises, _releaseCache);
           },
         ),
       ),
@@ -232,8 +235,9 @@ enum _FranchiseSort {
 
 class _FranchiseList extends StatelessWidget {
   final List<AnimeFranchiseModel> franchises;
+  final FranchiseReleaseCache releaseCache;
 
-  const _FranchiseList(this.franchises);
+  const _FranchiseList(this.franchises, this.releaseCache);
 
   @override
   Widget build(BuildContext context) => SliverList.separated(
@@ -247,6 +251,7 @@ class _FranchiseList extends StatelessWidget {
       return FranchiseListItem(
         key: ValueKey(animeFranchise.id),
         animeFranchise: animeFranchise,
+        releaseCache: releaseCache,
       );
     },
     itemCount: franchises.length,
